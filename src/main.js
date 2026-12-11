@@ -47,64 +47,47 @@ function bindResponsiveResize() {
       window.dispatchEvent(new Event('resize'));
     }, 180);
   });
-
-  // รองรับปุ่มสัมผัสบนมือถือ / แท็บเล็ต ให้ส่งสัญญาณคีย์บอร์ดเข้าเกม
-  const keyMap = {
-    ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
-    ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
-    ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
-    ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
-    KeyE: { key: 'e', code: 'KeyE', keyCode: 69 },
-    Space: { key: ' ', code: 'Space', keyCode: 32 },
-  };
-
-  document.querySelectorAll('#touch-controls [data-key]').forEach((btn) => {
-    const info = keyMap[btn.getAttribute('data-key')];
-    if (!info) return;
-
-    const press = (e) => {
-      e.preventDefault();
-      window.dispatchEvent(
-        new KeyboardEvent('keydown', { ...info, bubbles: true })
-      );
-    };
-    const release = (e) => {
-      e.preventDefault();
-      window.dispatchEvent(
-        new KeyboardEvent('keyup', { ...info, bubbles: true })
-      );
-    };
-
-    btn.addEventListener('pointerdown', press);
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointercancel', release);
-    btn.addEventListener('pointerleave', release);
-  });
 }
 
 bootGame();
 
-// Fullscreen controls: enter/exit browser fullscreen without stretching the game.
+// Fullscreen controls: uses native Fullscreen API when supported, with CSS fallback for iOS/Safari.
 const app = document.getElementById('app');
 const enterButton = document.getElementById('fullscreen-btn');
+let pseudoFullscreen = false;
+
+function syncFullscreenState(active) {
+  const exitButton = document.getElementById('fullscreen-exit');
+  app?.classList.toggle('fullscreen-active', active);
+  document.body.classList.toggle('no-scroll', active);
+  enterButton?.classList.toggle('hidden', active);
+  exitButton?.classList.toggle('hidden', !active);
+  requestAnimationFrame(() => {
+    gameInstance?.scale?.refresh();
+    window.dispatchEvent(new Event('resize'));
+  });
+}
 
 async function enterFullscreen() {
   try {
     if (!document.fullscreenElement && app?.requestFullscreen) {
       await app.requestFullscreen();
+      return;
     }
-  } catch (error) {
-    console.error('CHROMA fullscreen could not be started:', error);
-    ui.toast('เบราว์เซอร์ไม่อนุญาตให้เปิดเต็มหน้าจอ');
-  }
+  } catch (_) {}
+  pseudoFullscreen = true;
+  syncFullscreenState(true);
 }
 
 async function exitFullscreen() {
   try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-  } catch (error) {
-    console.error('CHROMA fullscreen could not be closed:', error);
-  }
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+  } catch (_) {}
+  pseudoFullscreen = false;
+  syncFullscreenState(false);
 }
 
 enterButton?.addEventListener('click', enterFullscreen);
@@ -115,13 +98,6 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('fullscreenchange', () => {
-  const active = document.fullscreenElement === app;
-  const exitButton = document.getElementById('fullscreen-exit');
-  app?.classList.toggle('fullscreen-active', active);
-  enterButton?.classList.toggle('hidden', active);
-  exitButton?.classList.toggle('hidden', !active);
-  requestAnimationFrame(() => {
-    gameInstance?.scale?.refresh();
-    window.dispatchEvent(new Event('resize'));
-  });
+  const active = document.fullscreenElement === app || pseudoFullscreen;
+  syncFullscreenState(active);
 });

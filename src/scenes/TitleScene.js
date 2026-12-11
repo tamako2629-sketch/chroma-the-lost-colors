@@ -1,692 +1,421 @@
-import { SaveSystem } from '../systems/save.js';
-
-function normalizeDriveImageUrl(url) {
-  if (!url) return '';
-  const clean = url.trim();
-  const match =
-    clean.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
-    clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  if (match && match[1]) {
-    return `https://lh3.googleusercontent.com/d/${match[1]}`;
-  }
-  return clean;
-}
-
-// 1. พื้นหลังหน้าเริ่มเกม
-const TITLE_BG_URL = normalizeDriveImageUrl(
-  'https://drive.google.com/file/d/1WSts-cdR9UxSZBWzzQjB5do7CKlgVGuf/view?usp=sharing'
-);
-
-// 2. โลโก้เกม CHROMA: The Lost Colors
-const TITLE_LOGO_URL = normalizeDriveImageUrl(
-  'https://drive.google.com/file/d/1sXf-F0tM_h05Ftw6IJHzfFSEF6jZvAv8/view?usp=sharing'
-);
-
-// 3. ปุ่ม UI 3 ส่วน (เริ่มเกมใหม่ / เล่นต่อ / ออกจากเกม)
-const TITLE_MENU_UI_URL = normalizeDriveImageUrl(
-  'https://drive.google.com/file/d/12DxQHVd3jeO6SJu7fTpVcjDEpYLRv-6v/view?usp=sharing'
-);
-
 export class TitleScene extends Phaser.Scene {
   constructor() {
-    super('Title');
-    this.saveSystem = new SaveSystem();
-    this.exitModalGroup = null;
+    super('TitleScene');
+    this.menuItems = [];
+    this.selectedIndex = 0;
+    this.hasSaveData = false;
+  }
+
+  extractDriveId(url) {
+    if (!url) return null;
+    const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    return match ? match[1] : null;
+  }
+
+  getDriveUrls(url) {
+    const id = this.extractDriveId(url);
+    if (!id) return [url];
+    return [
+      `https://lh3.googleusercontent.com/d/${id}=w2000`,
+      `https://drive.google.com/thumbnail?id=${id}&sz=w2000`,
+      `https://drive.google.com/uc?export=view&id=${id}`,
+    ];
   }
 
   preload() {
+    this.assetsConfig = {
+      title_bg: this.getDriveUrls('https://drive.google.com/file/d/1WSts-cdR9UxSZBWzzQjB5do7CKlgVGuf/view?usp=sharing'),
+      title_logo_raw: this.getDriveUrls('https://drive.google.com/file/d/1sXf-F0tM_h05Ftw6IJHzfFSEF6jZvAv8/view?usp=sharing'),
+      btn_new_raw: this.getDriveUrls('https://drive.google.com/file/d/1LWt4LZVCxj-f_yRogB9RH3RzQEm8VIqC/view?usp=sharing'),
+      btn_continue_raw: this.getDriveUrls('https://drive.google.com/file/d/1h9UvkRD88__hHgzSNGvd5EQYBCS_k41e/view?usp=sharing'),
+      btn_exit_raw: this.getDriveUrls('https://drive.google.com/file/d/1jrqM0CSdPGM-eEzcyMMxl_SQGol4BD7O/view?usp=sharing'),
+    };
+
     this.load.setCORS('anonymous');
-
-    if (TITLE_BG_URL) {
-      this.load.image('title_bg_ext', TITLE_BG_URL);
-    }
-    if (TITLE_LOGO_URL) {
-      this.load.image('title_logo_ext', TITLE_LOGO_URL);
-    }
-    if (TITLE_MENU_UI_URL) {
-      this.load.image('title_menu_ui_ext', TITLE_MENU_UI_URL);
-    }
-
-    this.load.on('loaderror', (file) => {
-      console.warn('โหลดรูปภาพหน้าเริ่มเกมไม่สำเร็จ:', file.key, file.url);
+    Object.entries(this.assetsConfig).forEach(([key, urls]) => {
+      if (urls[0]) this.load.image(key, urls[0]);
     });
   }
 
-  createCrispText(x, y, text, style = {}) {
-    const dpr = Math.max(window.devicePixelRatio || 1, 2);
-    const txt = this.add.text(x, y, text, {
-      fontFamily: "'Prompt', sans-serif",
-      ...style,
-    });
-    txt.setResolution(dpr);
-    txt.updateText();
-    if (txt.texture) {
-      txt.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    }
-    return txt;
-  }
+  loadFallbackImages(keys, onAllDone) {
+    let pending = 0;
+    let finished = false;
 
-  fitImageToBox(img, boxW, boxH, mode = 'cover') {
-    const tex = this.textures.get(img.texture.key);
-    if (tex) {
-      tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    }
-    const src = tex?.getSourceImage?.();
-    if (!src || !src.width || !src.height) {
-      img.setDisplaySize(boxW, boxH);
-      return;
-    }
-    const scaleX = boxW / src.width;
-    const scaleY = boxH / src.height;
-    const scale =
-      mode === 'contain' ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
-    img.setScale(scale);
-  }
-
-  // ตัดขอบโปร่งใสรอบโลโก้ออกอัตโนมัติเพื่อให้วางตำแหน่งได้แม่นยำ
-  prepareTrimmedLogo(srcKey, outKey) {
-    if (!this.textures.exists(srcKey)) return false;
-    const srcImg = this.textures.get(srcKey).getSourceImage();
-    if (!srcImg || !srcImg.width || !srcImg.height) return false;
-
-    const w = srcImg.width;
-    const h = srcImg.height;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(srcImg, 0, 0);
-
-    const data = ctx.getImageData(0, 0, w, h).data;
-    let minX = w,
-      minY = h,
-      maxX = 0,
-      maxY = 0;
-    let found = false;
-
-    for (let y = 0; y < h; y += 2) {
-      for (let x = 0; x < w; x += 2) {
-        if (data[(y * w + x) * 4 + 3] > 12) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-          found = true;
-        }
+    const done = () => {
+      if (!finished) {
+        finished = true;
+        onAllDone();
       }
-    }
+    };
 
-    if (!found) return false;
+    const guardTimer = setTimeout(done, 2500);
 
-    const cropW = Math.max(1, maxX - minX + 1);
-    const cropH = Math.max(1, maxY - minY + 1);
-    const trimmed = document.createElement('canvas');
-    trimmed.width = cropW;
-    trimmed.height = cropH;
-    trimmed
-      .getContext('2d')
-      .drawImage(canvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+    keys.forEach((key) => {
+      if (this.textures.exists(key) && this.textures.get(key).key !== '__MISSING') return;
+      const urls = this.assetsConfig[key] || [];
+      if (urls.length <= 1) return;
 
-    if (this.textures.exists(outKey)) {
-      this.textures.remove(outKey);
-    }
-    const tex = this.textures.addCanvas(outKey, trimmed);
-    if (tex) tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    return true;
-  }
+      pending++;
+      let attempt = 1;
 
-  /**
-   * ตรวจจับและตัดแยกปุ่มทั้ง 3 ส่วน (เริ่มเกมใหม่ / เล่นต่อ / ออกจากเกม)
-   */
-  extractThreeButtons(sheetKey) {
-    if (!this.textures.exists(sheetKey)) return [];
-    const srcImg = this.textures.get(sheetKey).getSourceImage();
-    if (!srcImg || !srcImg.width || !srcImg.height) return [];
-
-    const w = srcImg.width;
-    const h = srcImg.height;
-    const scanCanvas = document.createElement('canvas');
-    scanCanvas.width = w;
-    scanCanvas.height = h;
-    const ctx = scanCanvas.getContext('2d');
-    ctx.drawImage(srcImg, 0, 0);
-
-    const data = ctx.getImageData(0, 0, w, h).data;
-
-    // ตรวจจับแถบปุ่มตามช่องว่างโปร่งใสแนวนอน
-    const rowHasContent = new Array(h).fill(false);
-    for (let y = 0; y < h; y++) {
-      let solidCount = 0;
-      for (let x = 0; x < w; x += 2) {
-        if (data[(y * w + x) * 4 + 3] > 20) {
-          solidCount++;
-          if (solidCount >= 6) {
-            rowHasContent[y] = true;
-            break;
+      const tryLoad = () => {
+        if (attempt >= urls.length) {
+          pending--;
+          if (pending <= 0) {
+            clearTimeout(guardTimer);
+            done();
           }
+          return;
         }
-      }
-    }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          if (!this.textures.exists(key) || this.textures.get(key).key === '__MISSING') {
+            this.textures.addImage(key, img);
+          }
+          pending--;
+          if (pending <= 0) {
+            clearTimeout(guardTimer);
+            done();
+          }
+        };
+        img.onerror = () => {
+          attempt++;
+          tryLoad();
+        };
+        img.src = urls[attempt];
+      };
 
-    const bands = [];
-    let inBand = false;
-    let startY = 0;
-    const minBandHeight = Math.max(16, Math.floor(h * 0.035));
+      tryLoad();
+    });
 
-    for (let y = 0; y < h; y++) {
-      if (rowHasContent[y] && !inBand) {
-        inBand = true;
-        startY = y;
-      } else if (!rowHasContent[y] && inBand) {
-        inBand = false;
-        if (y - startY >= minBandHeight) {
-          bands.push({ y1: startY, y2: y - 1 });
-        }
-      }
+    if (pending === 0) {
+      clearTimeout(guardTimer);
+      done();
     }
-    if (inBand && h - startY >= minBandHeight) {
-      bands.push({ y1: startY, y2: h - 1 });
-    }
+  }
 
-    // หากตรวจได้ไม่ครบ 3 ส่วน ให้แบ่งแนวตั้งเป็น 3 ส่วนเท่ากันอัตโนมัติ
-    if (bands.length !== 3) {
-      const third = Math.floor(h / 3);
-      bands.length = 0;
-      bands.push({ y1: 0, y2: third - 1 });
-      bands.push({ y1: third, y2: third * 2 - 1 });
-      bands.push({ y1: third * 2, y2: h - 1 });
-    }
+  trimTransparentTexture(rawKey, trimmedKey) {
+    if (!this.textures.exists(rawKey) || this.textures.get(rawKey).key === '__MISSING' || this.textures.exists(trimmedKey)) return;
+    const srcImage = this.textures.get(rawKey).getSourceImage();
+    if (!srcImage || !srcImage.width || !srcImage.height) return;
 
-    const keys = [];
-    bands.forEach((band, idx) => {
-      let minX = w;
-      let maxX = 0;
-      let foundX = false;
-      for (let y = band.y1; y <= band.y2; y += 2) {
-        for (let x = 0; x < w; x += 2) {
-          if (data[(y * w + x) * 4 + 3] > 15) {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = srcImage.width;
+      canvas.height = srcImage.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(srcImage, 0, 0);
+
+      const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let minX = width, minY = height, maxX = -1, maxY = -1;
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const alpha = data[(y * width + x) * 4 + 3];
+          if (alpha > 10) {
             if (x < minX) minX = x;
             if (x > maxX) maxX = x;
-            foundX = true;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
           }
         }
       }
-      if (!foundX) {
-        minX = 0;
-        maxX = w - 1;
-      }
 
-      const cropW = Math.max(1, maxX - minX + 1);
-      const cropH = Math.max(1, band.y2 - band.y1 + 1);
-      const outCanvas = document.createElement('canvas');
-      outCanvas.width = cropW;
-      outCanvas.height = cropH;
-      outCanvas
-        .getContext('2d')
-        .drawImage(scanCanvas, minX, band.y1, cropW, cropH, 0, 0, cropW, cropH);
-
-      const texKey = `title_ui_btn3_${idx}`;
-      if (this.textures.exists(texKey)) {
-        this.textures.remove(texKey);
-      }
-      const tex = this.textures.addCanvas(texKey, outCanvas);
-      if (tex) tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
-      keys.push(texKey);
-    });
-
-    return keys;
-  }
-
-  create() {
-    this.setHudVisible(false);
-    const { width, height } = this.scale;
-    const saved = this.saveSystem.load();
-
-    // 1. พื้นหลังเกมเต็มหน้าจอ
-    if (TITLE_BG_URL && this.textures.exists('title_bg_ext')) {
-      const bg = this.add.image(width / 2, height / 2, 'title_bg_ext');
-      this.fitImageToBox(bg, width, height, 'cover');
-
-      // เงาไล่ระดับอ่อนๆ ด้านล่างเพื่อขับให้ปุ่ม UI 3 ปุ่มโดดเด่น
-      const shade = this.add.graphics();
-      shade.fillGradientStyle(
-        0x100822,
-        0x100822,
-        0x100822,
-        0x100822,
-        0,
-        0,
-        0.5,
-        0.5
-      );
-      shade.fillRect(0, height * 0.45, width, height * 0.55);
-    } else {
-      const fallbackBg = this.add.graphics();
-      fallbackBg.fillGradientStyle(0x24193b, 0x24193b, 0x4b3273, 0x6b4b9c, 1);
-      fallbackBg.fillRect(0, 0, width, height);
-    }
-
-    // 2. โลโก้เกมช่วงบนกลางจอ + แอนิเมชันลอยเบาๆ
-    const hasTrimmedLogo = this.prepareTrimmedLogo(
-      'title_logo_ext',
-      'title_logo_clean'
-    );
-    if (hasTrimmedLogo || this.textures.exists('title_logo_ext')) {
-      const logoKey = hasTrimmedLogo ? 'title_logo_clean' : 'title_logo_ext';
-      const logoY = height * 0.255;
-      const logo = this.add.image(width / 2, logoY, logoKey).setDepth(8);
-      this.fitImageToBox(
-        logo,
-        Math.min(width * 0.58, 700),
-        height * 0.34,
-        'contain'
-      );
-
-      this.tweens.add({
-        targets: logo,
-        y: logoY - 7,
-        duration: 2100,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-    } else {
-      this.createCrispText(
-        width / 2,
-        height * 0.26,
-        'CHROMA: The Lost Colors',
-        {
-          fontSize: '42px',
-          fontStyle: '700',
-          color: '#fff6e5',
-          stroke: '#1e1233',
-          strokeThickness: 6,
-        }
-      ).setOrigin(0.5);
-    }
-
-    // 3. ละอองแสงระยิบระยับในฉากหลัง
-    this.time.addEvent({
-      delay: 680,
-      loop: true,
-      callback: () => {
-        const sx = Phaser.Math.Between(width * 0.12, width * 0.88);
-        const sy = Phaser.Math.Between(height * 0.12, height * 0.88);
-        this.spawnSparkle(sx, sy, 0xfff3b0, 1);
-      },
-    });
-
-    // 4. ปุ่ม UI 3 ส่วน (เริ่มเกมใหม่ / เล่นต่อ / ออกจากเกม)
-    const buttonKeys = this.extractThreeButtons('title_menu_ui_ext');
-
-    const menuItems = [
-      {
-        label: 'เริ่มเกมใหม่',
-        enabled: true,
-        y: height * 0.57,
-        onClick: () => {
-          // เริ่มต้นใหม่ทั้งหมด
-          this.saveSystem.clear();
-          this.cameras.main.fadeOut(260, 16, 8, 34);
-          this.time.delayedCall(260, () => {
-            this.scene.start('Cutscene');
-          });
-        },
-      },
-      {
-        label: 'เล่นต่อ',
-        enabled: Boolean(saved),
-        y: height * 0.705,
-        onClick: () => {
-          // เล่นต่อจากเซฟที่ค้างไว้
-          if (!saved) {
-            this.showNotice(
-              'ยังไม่มีข้อมูลบันทึกการผจญภัย กรุณากดเริ่มเกมใหม่'
-            );
-            return;
-          }
-          this.cameras.main.fadeOut(260, 16, 8, 34);
-          this.time.delayedCall(260, () => {
-            this.scene.start('World');
-          });
-        },
-      },
-      {
-        label: 'ออกจากเกม',
-        enabled: true,
-        y: height * 0.84,
-        onClick: () => {
-          // เปิดหน้าต่างยืนยันการปิดเกม/ปิดระบบ
-          this.openExitConfirmDialog();
-        },
-      },
-    ];
-
-    menuItems.forEach((item, idx) => {
-      const texKey = buttonKeys[idx];
-      if (texKey && this.textures.exists(texKey)) {
-        this.createImageUiButton(
-          width / 2,
-          item.y,
-          texKey,
-          340,
-          76,
-          item.enabled,
-          item.onClick
-        );
-      } else {
-        this.createFallbackButton(
-          width / 2,
-          item.y,
-          280,
-          48,
-          item.label,
-          item.enabled,
-          item.onClick
-        );
-      }
-    });
-
-    // แถบแจ้งเตือนด้านล่างสุด
-    this.noticeText = this.createCrispText(width / 2, height * 0.945, '', {
-      fontSize: '14px',
-      fontStyle: '500',
-      color: '#fef08a',
-      stroke: '#160b2e',
-      strokeThickness: 4,
-    })
-      .setOrigin(0.5)
-      .setDepth(30)
-      .setAlpha(0);
-  }
-
-  createImageUiButton(x, y, texKey, maxW, maxH, enabled, onClick) {
-    const glow = this.add
-      .ellipse(x, y, maxW * 0.85, maxH * 0.7, 0xfde68a, enabled ? 0.14 : 0)
-      .setDepth(9);
-
-    const btnImg = this.add.image(x, y, texKey).setDepth(10);
-    this.fitImageToBox(btnImg, maxW, maxH, 'contain');
-
-    const baseScaleX = btnImg.scaleX;
-    const baseScaleY = btnImg.scaleY;
-
-    if (!enabled) {
-      btnImg.setTint(0x8a809c);
-      btnImg.setAlpha(0.62);
-    }
-
-    const hitW = btnImg.displayWidth * 0.92;
-    const hitH = btnImg.displayHeight * 0.82;
-    const hitZone = this.add
-      .zone(x, y, hitW, hitH)
-      .setInteractive({ useHandCursor: enabled })
-      .setDepth(12);
-
-    hitZone.on('pointerover', () => {
-      if (!enabled || this.exitModalGroup) return;
-      btnImg.setTint(0xfffbe6);
-      this.tweens.add({
-        targets: btnImg,
-        scaleX: baseScaleX * 1.055,
-        scaleY: baseScaleY * 1.055,
-        duration: 130,
-        ease: 'Back.easeOut',
-      });
-      this.tweens.add({
-        targets: glow,
-        fillAlpha: 0.34,
-        scaleX: 1.08,
-        scaleY: 1.08,
-        duration: 140,
-      });
-      this.spawnSparkle(x, y, 0xfff3b0, 6, hitW * 0.42, hitH * 0.35);
-    });
-
-    hitZone.on('pointerout', () => {
-      if (!enabled) return;
-      btnImg.clearTint();
-      this.tweens.add({
-        targets: btnImg,
-        scaleX: baseScaleX,
-        scaleY: baseScaleY,
-        duration: 130,
-        ease: 'Power2',
-      });
-      this.tweens.add({
-        targets: glow,
-        fillAlpha: 0.14,
-        scaleX: 1,
-        scaleY: 1,
-        duration: 140,
-      });
-    });
-
-    hitZone.on('pointerdown', () => {
-      if (this.exitModalGroup) return;
-
-      if (!enabled) {
-        this.tweens.add({
-          targets: btnImg,
-          x: { from: x - 5, to: x + 5 },
-          duration: 45,
-          yoyo: true,
-          repeat: 2,
-          onComplete: () => btnImg.setX(x),
-        });
-        onClick();
+      if (maxX < minX || maxY < minY) {
+        this.textures.addCanvas(trimmedKey, canvas);
         return;
       }
 
-      this.tweens.add({
-        targets: btnImg,
-        scaleX: baseScaleX * 0.95,
-        scaleY: baseScaleY * 0.95,
-        duration: 70,
-        yoyo: true,
-        ease: 'Quad.easeOut',
-      });
-      this.spawnSparkle(x, y, 0xfff3b0, 14, hitW * 0.45, hitH * 0.4);
-      this.time.delayedCall(120, onClick);
-    });
-  }
+      const trimW = maxX - minX + 1;
+      const trimH = maxY - minY + 1;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = trimW;
+      outCanvas.height = trimH;
+      outCanvas.getContext('2d').drawImage(canvas, minX, minY, trimW, trimH, 0, 0, trimW, trimH);
 
-  createFallbackButton(x, y, btnW, btnH, label, enabled, onClick) {
-    const box = this.add
-      .rectangle(
-        x,
-        y,
-        btnW,
-        btnH,
-        enabled ? 0x5c3b94 : 0x2c233d,
-        enabled ? 0.94 : 0.65
-      )
-      .setStrokeStyle(2, enabled ? 0xfde68a : 0x7c728f)
-      .setDepth(10);
-
-    this.createCrispText(x, y, label, {
-      fontSize: '18px',
-      fontStyle: '600',
-      color: enabled ? '#fffaf0' : '#a398b5',
-      stroke: '#160b2e',
-      strokeThickness: 3,
-    })
-      .setOrigin(0.5)
-      .setDepth(11);
-
-    box.setInteractive({ useHandCursor: enabled });
-    box.on('pointerup', () => {
-      if (!this.exitModalGroup) onClick();
-    });
-  }
-
-  /**
-   * หน้าต่างยืนยันและปิดระบบเกมเมื่อกดปุ่ม "ออกจากเกม"
-   */
-  openExitConfirmDialog() {
-    if (this.exitModalGroup) return;
-    const { width, height } = this.scale;
-    const elements = [];
-
-    const backdrop = this.add
-      .rectangle(width / 2, height / 2, width, height, 0x090414, 0.72)
-      .setInteractive()
-      .setDepth(40);
-    elements.push(backdrop);
-
-    const panel = this.add
-      .rectangle(width / 2, height / 2, 430, 220, 0x1d1138, 0.96)
-      .setStrokeStyle(2.5, 0xfde68a, 1)
-      .setDepth(41);
-    elements.push(panel);
-
-    const title = this.createCrispText(
-      width / 2,
-      height / 2 - 58,
-      'ออกจากเกม CHROMA',
-      {
-        fontSize: '22px',
-        fontStyle: '700',
-        color: '#fffaf0',
-        stroke: '#120824',
-        strokeThickness: 4,
-      }
-    )
-      .setOrigin(0.5)
-      .setDepth(42);
-    elements.push(title);
-
-    const desc = this.createCrispText(
-      width / 2,
-      height / 2 - 14,
-      'ต้องการปิดเกมและออกจากระบบใช่หรือไม่?',
-      {
-        fontSize: '15px',
-        color: '#e9d5ff',
-      }
-    )
-      .setOrigin(0.5)
-      .setDepth(42);
-    elements.push(desc);
-
-    const makeDialogBtn = (bx, by, text, fillColor, strokeColor, handler) => {
-      const b = this.add
-        .rectangle(bx, by, 154, 42, fillColor, 1)
-        .setStrokeStyle(2, strokeColor, 1)
-        .setInteractive({ useHandCursor: true })
-        .setDepth(42);
-      const t = this.createCrispText(bx, by, text, {
-        fontSize: '16px',
-        fontStyle: '600',
-        color: '#ffffff',
-      })
-        .setOrigin(0.5)
-        .setDepth(43);
-
-      b.on('pointerover', () => b.setScale(1.04));
-      b.on('pointerout', () => b.setScale(1));
-      b.on('pointerup', handler);
-      elements.push(b, t);
-    };
-
-    // ปุ่มยืนยันปิดระบบ
-    makeDialogBtn(
-      width / 2 - 90,
-      height / 2 + 52,
-      'ยืนยันออกจากเกม',
-      0x991b1b,
-      0xfca5a5,
-      () => this.shutdownGameSystem()
-    );
-
-    // ปุ่มยกเลิก
-    makeDialogBtn(
-      width / 2 + 90,
-      height / 2 + 52,
-      'ยกเลิก',
-      0x4c1d95,
-      0xfde68a,
-      () => {
-        elements.forEach((el) => el.destroy());
-        this.exitModalGroup = null;
-      }
-    );
-
-    this.exitModalGroup = elements;
-  }
-
-  /**
-   * ปิดระบบเกมทั้งหมดและพยายามปิดหน้าต่างเบราว์เซอร์
-   */
-  shutdownGameSystem() {
-    this.cameras.main.fadeOut(300, 8, 4, 18);
-    this.time.delayedCall(320, () => {
-      try {
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-      } catch (_) {}
-
-      // ทำลายอินสแตนซ์เกม Phaser และปิดหน้าต่าง
-      try {
-        this.game.destroy(true);
-      } catch (_) {}
-
-      window.open('', '_self');
-      window.close();
-
-      // แสดงหน้าจอปิดระบบสมบูรณ์ในกรณีที่เบราว์เซอร์ไม่อนุญาตให้สคริปต์ปิดแท็บเอง
-      document.body.innerHTML = `
-        <div style="
-          min-height:100vh;display:flex;flex-direction:column;
-          align-items:center;justify-content:center;gap:14px;
-          background:#0f091f;color:#fff6e5;font-family:'Prompt',sans-serif;
-          text-align:center;padding:24px;
-        ">
-          <div style="font-size:34px;color:#fde68a;">✦ CHROMA: The Lost Colors ✦</div>
-          <div style="font-size:18px;color:#e9d5ff;">ปิดระบบเกมเรียบร้อยแล้ว สามารถปิดหน้าต่างนี้ได้ทันที</div>
-          <button onclick="location.reload()" style="
-            margin-top:10px;padding:10px 24px;border-radius:12px;
-            border:1.5px solid #fde68a;background:#4c1d95;color:#fff;
-            font-family:'Prompt',sans-serif;font-size:15px;cursor:pointer;
-          ">เปิดเกมอีกครั้ง</button>
-        </div>
-      `;
-    });
-  }
-
-  showNotice(message) {
-    if (!this.noticeText) return;
-    this.tweens.killTweensOf(this.noticeText);
-    this.noticeText.setText(message);
-    this.noticeText.setAlpha(1);
-    this.tweens.add({
-      targets: this.noticeText,
-      alpha: 0,
-      delay: 1800,
-      duration: 400,
-    });
-  }
-
-  spawnSparkle(cx, cy, color, count = 1, spreadX = 0, spreadY = 0) {
-    for (let i = 0; i < count; i++) {
-      const sx = cx + (spreadX ? Phaser.Math.Between(-spreadX, spreadX) : 0);
-      const sy = cy + (spreadY ? Phaser.Math.Between(-spreadY, spreadY) : 0);
-      const star = this.add.star(sx, sy, 4, 2, 7.5, color, 1).setDepth(20);
-      this.tweens.add({
-        targets: star,
-        scale: { from: 0.2, to: 1.25 },
-        alpha: { from: 0.95, to: 0 },
-        y: sy - Phaser.Math.Between(12, 30),
-        duration: Phaser.Math.Between(480, 820),
-        ease: 'Power2',
-        onComplete: () => star.destroy(),
-      });
+      this.textures.addCanvas(trimmedKey, outCanvas);
+    } catch (_) {
+      this.textures.addImage(trimmedKey, srcImage);
     }
   }
 
-  setHudVisible(visible) {
-    const hudEl = document.querySelector('.hud');
-    if (hudEl) hudEl.style.display = visible ? '' : 'none';
+  checkExistingSave() {
+    try {
+      const saveSystem = window.chromaUI?.save;
+      if (saveSystem && typeof saveSystem.hasSave === 'function') {
+        return Boolean(saveSystem.hasSave());
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.toLowerCase().includes('chroma')) {
+          const val = localStorage.getItem(key);
+          if (val && val !== '{}' && val !== 'null') {
+            const parsed = JSON.parse(val);
+            if (parsed && (parsed.started || parsed.character || parsed.level || parsed.x !== undefined)) {
+              return true;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  create() {
+    this.loadFallbackImages(
+      ['title_bg', 'title_logo_raw', 'btn_new_raw', 'btn_continue_raw', 'btn_exit_raw'],
+      () => this.buildTitleScreen()
+    );
+  }
+
+  buildTitleScreen() {
+    const { width, height } = this.scale;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    this.trimTransparentTexture('title_logo_raw', 'title_logo');
+    this.trimTransparentTexture('btn_new_raw', 'btn_new');
+    this.trimTransparentTexture('btn_continue_raw', 'btn_continue');
+    this.trimTransparentTexture('btn_exit_raw', 'btn_exit');
+
+    if (this.textures.exists('title_bg') && this.textures.get('title_bg').key !== '__MISSING') {
+      const bg = this.add.image(width / 2, height / 2, 'title_bg');
+      const scale = Math.max(width / bg.width, height / bg.height);
+      bg.setScale(scale);
+    } else {
+      this.cameras.main.setBackgroundColor('#1b1630');
+    }
+
+    if (this.textures.exists('title_logo') && this.textures.get('title_logo').key !== '__MISSING') {
+      const logo = this.add.image(width / 2, height * 0.24, 'title_logo');
+      const maxLogoW = Math.min(width * 0.65, 720);
+      const maxLogoH = height * 0.34;
+      const logoScale = Math.min(maxLogoW / logo.width, maxLogoH / logo.height);
+      logo.setScale(logoScale);
+    } else {
+      this.add
+        .text(width / 2, height * 0.22, 'CHROMA', {
+          fontFamily: 'Prompt, sans-serif',
+          fontSize: '56px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          stroke: '#6c4ca8',
+          strokeThickness: 8,
+        })
+        .setOrigin(0.5)
+        .setResolution(dpr);
+
+      this.add
+        .text(width / 2, height * 0.33, 'THE LOST COLORS', {
+          fontFamily: 'Prompt, sans-serif',
+          fontSize: '18px',
+          letterSpacing: 6,
+          color: '#edd8ff',
+        })
+        .setOrigin(0.5)
+        .setResolution(dpr);
+    }
+
+    this.hasSaveData = this.checkExistingSave();
+
+    const buttonDefs = [
+      {
+        key: 'btn_new',
+        fallbackLabel: 'เริ่มเกมใหม่',
+        enabled: true,
+        action: () => this.startNewGame(),
+      },
+      {
+        key: 'btn_continue',
+        fallbackLabel: 'เล่นต่อ',
+        enabled: this.hasSaveData,
+        action: () => this.continueGame(),
+      },
+      {
+        key: 'btn_exit',
+        fallbackLabel: 'ออกจากเกม',
+        enabled: true,
+        action: () => this.exitGame(),
+      },
+    ];
+
+    const startY = height * 0.56;
+    const gapY = Math.min(height * 0.125, 86);
+    const targetBtnHeight = Math.min(height * 0.095, 64);
+
+    this.menuItems = [];
+    this.selectedIndex = 0;
+
+    buttonDefs.forEach((def, index) => {
+      const y = startY + index * gapY;
+      let btnObj;
+      let baseScale = 1;
+
+      if (this.textures.exists(def.key) && this.textures.get(def.key).key !== '__MISSING') {
+        btnObj = this.add.image(width / 2, y, def.key);
+        baseScale = targetBtnHeight / btnObj.height;
+        btnObj.setScale(baseScale);
+      } else {
+        btnObj = this.add
+          .text(width / 2, y, def.fallbackLabel, {
+            fontFamily: 'Prompt, sans-serif',
+            fontSize: '26px',
+            fontStyle: 'bold',
+            color: '#ffffff',
+            backgroundColor: '#5c4684',
+            padding: { x: 32, y: 12 },
+          })
+          .setOrigin(0.5)
+          .setResolution(dpr);
+      }
+
+      if (def.enabled) {
+        btnObj.setInteractive({ useHandCursor: true });
+        btnObj.on('pointerover', () => {
+          this.selectedIndex = index;
+          this.updateSelectionVisuals();
+        });
+        btnObj.on('pointerdown', () => {
+          this.selectedIndex = index;
+          this.updateSelectionVisuals();
+          this.tweens.add({
+            targets: btnObj,
+            scale: baseScale * 0.94,
+            duration: 70,
+            yoyo: true,
+            onComplete: () => def.action(),
+          });
+        });
+      } else {
+        btnObj.setAlpha(0.42);
+        if (btnObj.setTint) {
+          btnObj.setTint(0x9a9a9a);
+        }
+      }
+
+      this.menuItems.push({
+        obj: btnObj,
+        baseScale,
+        enabled: def.enabled,
+        action: def.action,
+      });
+    });
+
+    if (!this.hasSaveData) {
+      this.add
+        .text(width / 2, startY + buttonDefs.length * gapY - 12, 'ยังไม่มีข้อมูลการเล่นก่อนหน้า (กด "เริ่มเกมใหม่" เพื่อเริ่มต้น)', {
+          fontFamily: 'Prompt, sans-serif',
+          fontSize: '14px',
+          color: '#f5ecff',
+          stroke: '#231938',
+          strokeThickness: 4,
+        })
+        .setOrigin(0.5)
+        .setResolution(dpr);
+    }
+
+    this.updateSelectionVisuals();
+
+    this.input.keyboard?.on('keydown-UP', () => this.moveSelection(-1));
+    this.input.keyboard?.on('keydown-W', () => this.moveSelection(-1));
+    this.input.keyboard?.on('keydown-DOWN', () => this.moveSelection(1));
+    this.input.keyboard?.on('keydown-S', () => this.moveSelection(1));
+    this.input.keyboard?.on('keydown-ENTER', () => this.triggerSelected());
+    this.input.keyboard?.on('keydown-SPACE', () => this.triggerSelected());
+  }
+
+  moveSelection(step) {
+    const total = this.menuItems.length;
+    for (let i = 1; i <= total; i++) {
+      const nextIdx = (this.selectedIndex + step * i + total) % total;
+      if (this.menuItems[nextIdx]?.enabled) {
+        this.selectedIndex = nextIdx;
+        this.updateSelectionVisuals();
+        break;
+      }
+    }
+  }
+
+  updateSelectionVisuals() {
+    this.menuItems.forEach((item, idx) => {
+      if (!item.enabled) return;
+      const isSelected = idx === this.selectedIndex;
+      this.tweens.add({
+        targets: item.obj,
+        scale: isSelected ? item.baseScale * 1.06 : item.baseScale,
+        duration: 120,
+        ease: 'Quad.easeOut',
+      });
+      if (item.obj.clearTint && item.obj.setTint) {
+        if (isSelected) {
+          item.obj.setTint(0xffffff);
+        } else {
+          item.obj.setTint(0xe8e2f5);
+        }
+      }
+    });
+  }
+
+  triggerSelected() {
+    const current = this.menuItems[this.selectedIndex];
+    if (current && current.enabled) {
+      current.action();
+    }
+  }
+
+  startNewGame() {
+    try {
+      window.chromaUI?.save?.reset?.();
+    } catch (_) {}
+    this.scene.start('CutsceneScene');
+  }
+
+  continueGame() {
+    if (!this.hasSaveData) return;
+    this.scene.start('GameScene');
+  }
+
+  exitGame() {
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch (_) {}
+
+    const { width, height } = this.scale;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x0e0c1a, 0.92).setDepth(100);
+    const title = this.add
+      .text(width / 2, height / 2 - 24, 'ขอบคุณที่ร่วมผจญภัยใน CHROMA: The Lost Colors', {
+        fontFamily: 'Prompt, sans-serif',
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+      })
+      .setOrigin(0.5)
+      .setDepth(101)
+      .setResolution(dpr);
+
+    const sub = this.add
+      .text(width / 2, height / 2 + 22, 'สามารถปิดหน้าต่างนี้ได้ทันที หรือแตะหน้าจอเพื่อกลับสู่หน้าหลัก', {
+        fontFamily: 'Prompt, sans-serif',
+        fontSize: '15px',
+        color: '#cbbbe2',
+      })
+      .setOrigin(0.5)
+      .setDepth(101)
+      .setResolution(dpr);
+
+    overlay.setInteractive({ useHandCursor: true });
+    overlay.on('pointerdown', () => {
+      overlay.destroy();
+      title.destroy();
+      sub.destroy();
+    });
+
+    try {
+      window.close();
+    } catch (_) {}
   }
 }
