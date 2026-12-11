@@ -3,13 +3,12 @@ import { QuestSystem } from '../systems/quest.js';
 import { BattleSystem } from '../systems/battle.js';
 import { SaveSystem } from '../systems/save.js';
 
-// ลิงก์ภาพจาก Google Drive
 const ELDER_SPRITE_URL =
-  'https://lh3.googleusercontent.com/d/1mjYUqBRj7a0OCstUtNEau-Dmx9NteRmu'; // Regal Pixel Elf Gentleman.png
+  'https://lh3.googleusercontent.com/d/1mjYUqBRj7a0OCstUtNEau-Dmx9NteRmu';
 const ELDER_PORTRAIT_URL =
-  'https://lh3.googleusercontent.com/d/1fqe51kHL_Xadvk_oZHs1An6oUnDR3I3O'; // เอลฟ์แห่งจัตุรัสหมู่บ้านแสงอุ่น.png
+  'https://lh3.googleusercontent.com/d/1fqe51kHL_Xadvk_oZHs1An6oUnDR3I3O';
 const ELDER_FRAME_URL =
-  'https://lh3.googleusercontent.com/d/1CWsSbBdhMVjZ88YOPOberSQ3QMP7A-Et'; // Lavender Fantasy Dialogue Frame.png
+  'https://lh3.googleusercontent.com/d/1CWsSbBdhMVjZ88YOPOberSQ3QMP7A-Et';
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -27,6 +26,7 @@ export class GameScene extends Phaser.Scene {
       potions: 2,
     };
   }
+
   preload() {
     this.load.setCORS('anonymous');
     this.load.image('tx_grass', '/TX Tileset Grass.png');
@@ -44,109 +44,179 @@ export class GameScene extends Phaser.Scene {
       console.warn('โหลดไฟล์ไม่สำเร็จ (ใช้กราฟิกสำรองแทน):', file.key);
     });
   }
+
+  sanitizeCoord(val, fallback, min, max) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.min(max, Math.max(min, num));
+  }
+
   create() {
-    this.cameras.main.setRoundPixels(true);
-    this.cameras.main.setZoom(1.22);
-    [
-      'tx_grass',
-      'tx_stone',
-      'tx_plant_shadow',
-      'tx_struct',
-      'tx_woods_16',
-      'tx_props_shadow',
-      'npc_elder_external',
-    ].forEach((k) => {
-      if (this.textures.exists(k)) {
-        this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    try {
+      this.cameras.main.setBackgroundColor('#88d482');
+      this.cameras.main.setRoundPixels(true);
+      this.cameras.main.setZoom(1.22);
+
+      [
+        'tx_grass',
+        'tx_stone',
+        'tx_plant_shadow',
+        'tx_struct',
+        'tx_woods_16',
+        'tx_props_shadow',
+        'npc_elder_external',
+      ].forEach((k) => {
+        if (this.textures.exists(k)) {
+          this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
+        }
+      });
+
+      this.drawWorld();
+
+      const hudEl = document.querySelector('.hud');
+      if (hudEl) hudEl.style.display = '';
+
+      const saved = this.saveSystem.load() || {};
+      this.selectedCharacter = saved.character || null;
+
+      if (saved.stats && typeof saved.stats === 'object') {
+        this.stats = { ...this.stats, ...saved.stats };
       }
-    });
 
-    this.drawWorld();
-    const hudEl = document.querySelector('.hud');
-    if (hudEl) hudEl.style.display = '';
-    const saved = this.saveSystem.load();
-    this.selectedCharacter = saved?.character || null;
-    if (saved) {
-      this.stats = { ...this.stats, ...saved.stats };
-    }
-    this.quests = new QuestSystem();
-    if (saved?.quests) Object.assign(this.quests, saved.quests);
-    this.player = new PlayerSystem(
-      this,
-      saved?.x ?? 480,
-      saved?.y ?? 330,
-      this.selectedCharacter
-    );
-    this.player.sprite.setPipeline?.('TextureTintPipeline');
-    if (this.player.sprite.texture) {
-      this.player.sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-    }
+      this.quests = new QuestSystem();
+      if (saved.quests && typeof saved.quests === 'object') {
+        Object.assign(this.quests, saved.quests);
+      }
 
-    this.physics.add.collider(this.player.sprite, this.obstacles);
-    this.cameras.main.setBounds(0, 0, 2200, 1600);
-    this.physics.world.setBounds(0, 0, 2200, 1600);
-    this.cameras.main.startFollow(this.player.sprite, true, 0.08, 0.08);
-    // Use explicit lowercase property names because PlayerSystem reads keys.up/down/left/right.
-    this.keys = this.input.keyboard.addKeys({
-      up: Phaser.Input.Keyboard.KeyCodes.UP,
-      down: Phaser.Input.Keyboard.KeyCodes.DOWN,
-      left: Phaser.Input.Keyboard.KeyCodes.LEFT,
-      right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
-      w: Phaser.Input.Keyboard.KeyCodes.W,
-      a: Phaser.Input.Keyboard.KeyCodes.A,
-      s: Phaser.Input.Keyboard.KeyCodes.S,
-      d: Phaser.Input.Keyboard.KeyCodes.D,
-      e: Phaser.Input.Keyboard.KeyCodes.E,
-      space: Phaser.Input.Keyboard.KeyCodes.SPACE,
-    });
-    this.ui = window.chromaUI;
-    this.setupDialoguePortraitSystem();
-    this.setupTouchControls();
-    this.battle = new BattleSystem(this);
-    this.nearby = null;
-    this.interactCooldown = 0;
-    this.add
-      .text(28, 22, '✦ หมู่บ้านแห่งการจุติ', {
-        fontFamily: 'Prompt',
-        fontSize: '18px',
-        color: '#ffffff',
-        stroke: '#587d64',
-        strokeThickness: 4,
-      })
-      .setScrollFactor(0)
-      .setDepth(50);
-    this.add
-      .text(28, 52, 'สำรวจหมู่บ้านและตามหาผู้เฒ่า', {
-        fontFamily: 'Prompt',
-        fontSize: '11px',
-        color: '#ffffff',
-        stroke: '#587d64',
-        strokeThickness: 3,
-      })
-      .setScrollFactor(0)
-      .setDepth(50);
-    this.refreshHUD();
-    this.updateQuest();
-    if (!saved?.introSeen) {
-      this.time.delayedCall(500, () =>
-        this.ui.say(
-          'เสียงแห่งคริสตัล',
-          [
-            'ผู้กอบกู้... ในที่สุดเจ้าก็มาถึง',
-            'โลก Chroma กำลังสูญเสียสีสันทั้งห้า จงออกเดินทางและฟื้นฟูแสงแห่งชีวิต',
-            'จงตามหาผู้เฒ่าที่หมู่บ้าน เขาจะบอกวิธีเริ่มต้นการเดินทาง',
-          ],
-          () => {
-            this.introSeen = true;
+      const startX = this.sanitizeCoord(saved.x, 480, 60, 2140);
+      const startY = this.sanitizeCoord(saved.y, 330, 60, 1540);
+
+      this.player = new PlayerSystem(this, startX, startY, this.selectedCharacter);
+      if (this.player?.sprite) {
+        this.player.sprite.setPipeline?.('TextureTintPipeline');
+        if (this.player.sprite.texture) {
+          this.player.sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        }
+        if (this.obstacles) {
+          this.physics.add.collider(this.player.sprite, this.obstacles);
+        }
+        this.cameras.main.startFollow(this.player.sprite, true, 0.08, 0.08);
+      }
+
+      this.cameras.main.setBounds(0, 0, 2200, 1600);
+      this.physics.world.setBounds(0, 0, 2200, 1600);
+
+      this.keys = this.input.keyboard.addKeys({
+        up: Phaser.Input.Keyboard.KeyCodes.UP,
+        down: Phaser.Input.Keyboard.KeyCodes.DOWN,
+        left: Phaser.Input.Keyboard.KeyCodes.LEFT,
+        right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
+        w: Phaser.Input.Keyboard.KeyCodes.W,
+        a: Phaser.Input.Keyboard.KeyCodes.A,
+        s: Phaser.Input.Keyboard.KeyCodes.S,
+        d: Phaser.Input.Keyboard.KeyCodes.D,
+        e: Phaser.Input.Keyboard.KeyCodes.E,
+        space: Phaser.Input.Keyboard.KeyCodes.SPACE,
+      });
+
+      this.ui = window.chromaUI;
+      this.setupDialoguePortraitSystem();
+      this.setupTouchControls();
+      this.battle = new BattleSystem(this);
+      this.nearby = null;
+      this.interactCooldown = 0;
+
+      this.add
+        .text(28, 22, '✦ หมู่บ้านแห่งการจุติ', {
+          fontFamily: 'Prompt',
+          fontSize: '18px',
+          color: '#ffffff',
+          stroke: '#587d64',
+          strokeThickness: 4,
+        })
+        .setScrollFactor(0)
+        .setDepth(50);
+
+      this.add
+        .text(28, 52, 'สำรวจหมู่บ้านและตามหาผู้เฒ่า', {
+          fontFamily: 'Prompt',
+          fontSize: '11px',
+          color: '#ffffff',
+          stroke: '#587d64',
+          strokeThickness: 3,
+        })
+        .setScrollFactor(0)
+        .setDepth(50);
+
+      this.refreshHUD();
+      this.updateQuest();
+
+      this.introSeen = Boolean(saved.introSeen);
+      if (!this.introSeen && this.ui?.say) {
+        this.time.delayedCall(500, () => {
+          if (!this.scene?.isActive('World')) return;
+          this.ui.say(
+            'เสียงแห่งคริสตัล',
+            [
+              'ผู้กอบกู้... ในที่สุดเจ้าก็มาถึง',
+              'โลก Chroma กำลังสูญเสียสีสันทั้งห้า จงออกเดินทางและฟื้นฟูแสงแห่งชีวิต',
+              'จงตามหาผู้เฒ่าที่หมู่บ้าน เขาจะบอกวิธีเริ่มต้นการเดินทาง',
+            ],
+            () => {
+              this.introSeen = true;
+              this.saveGame();
+            }
+          );
+        });
+      }
+
+      if (!this._visibilityHooked) {
+        this._visibilityHooked = true;
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && this.scene?.isActive('World')) {
             this.saveGame();
           }
+        });
+      }
+
+      this.time.delayedCall(120, () => {
+        this.scale.refresh();
+      });
+    } catch (err) {
+      console.error('เกิดข้อผิดพลาดใน GameScene.create():', err);
+      const { width, height } = this.scale;
+      this.cameras.main.setBackgroundColor('#241b38');
+      this.add
+        .text(
+          width / 2,
+          height / 2 - 20,
+          'กำลังกู้คืนหน้าจอเกม... กดเพื่อกลับสู่หน้าหลัก',
+          {
+            fontFamily: 'Prompt, sans-serif',
+            fontSize: '18px',
+            color: '#ffffff',
+          }
         )
-      );
-    } else this.introSeen = true;
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.saveGame();
-    });
+        .setOrigin(0.5);
+
+      const backBtn = this.add
+        .text(width / 2, height / 2 + 24, 'กลับหน้าหลัก', {
+          fontFamily: 'Prompt, sans-serif',
+          fontSize: '16px',
+          color: '#ffe699',
+          backgroundColor: '#593a88',
+          padding: { x: 20, y: 10 },
+        })
+        .setOrigin(0.5)
+        .setInteractive({ useHandCursor: true });
+
+      backBtn.on('pointerdown', () => {
+        this.saveSystem.clear();
+        this.scene.start('TitleScene');
+      });
+    }
   }
+
   findPortraitTargetContainer(dialogueEl) {
     const cgScene = dialogueEl.querySelector('.cg-scene');
     if (cgScene) return cgScene;
@@ -161,6 +231,7 @@ export class GameScene extends Phaser.Scene {
     }
     return dialogueEl;
   }
+
   injectDialogueFrameStyles() {
     const existing = document.getElementById('chroma-custom-dialogue-styles');
     if (existing) existing.remove();
@@ -279,6 +350,7 @@ export class GameScene extends Phaser.Scene {
     `;
     document.head.appendChild(style);
   }
+
   setupDialoguePortraitSystem() {
     if (!this.ui || !this.ui.dialogue || this.ui._portraitHooked) return;
     this.ui._portraitHooked = true;
@@ -429,6 +501,7 @@ export class GameScene extends Phaser.Scene {
       return result;
     };
   }
+
   setupTouchControls() {
     if (this._touchControlsInitialized) return;
     this._touchControlsInitialized = true;
@@ -706,162 +779,53 @@ export class GameScene extends Phaser.Scene {
       Array.from(activePointers.keys()).forEach((id) => releasePointer(id));
     });
   }
+
   getVillageTreeCoords() {
     return [
-      [130, 145],
-      [265, 210],
-      [430, 125],
-      [540, 235],
-      [990, 125],
-      [1645, 230],
-      [1350, 910],
-      [200, 880],
-      [480, 920],
-      [1050, 930],
-      [955, 190],
-      [95, 680],
-      [1760, 175],
-      [1930, 310],
-      [2040, 520],
-      [1860, 760],
-      [1980, 980],
-      [1690, 1270],
-      [1390, 1390],
-      [1190, 1455],
-      [620, 1400],
-      [250, 1260],
-      [175, 1040],
-      [120, 840],
+      [130, 145], [265, 210], [430, 125], [540, 235], [990, 125], [1645, 230],
+      [1350, 910], [200, 880], [480, 920], [1050, 930], [955, 190], [95, 680],
+      [1760, 175], [1930, 310], [2040, 520], [1860, 760], [1980, 980], [1690, 1270],
+      [1390, 1390], [1190, 1455], [620, 1400], [250, 1260], [175, 1040], [120, 840],
     ];
   }
+
   getVillageHouses() {
     return [
-      {
-        x: 650,
-        y: 330,
-        roofColor: 0xe88da8,
-        roofDark: 0xb55a72,
-        roofLight: 0xffb8cb,
-        baseColor: 0xf5e3cc,
-        pathDir: 'down',
-      },
-      {
-        x: 900,
-        y: 695,
-        roofColor: 0xdca852,
-        roofDark: 0xa47225,
-        roofLight: 0xffd388,
-        baseColor: 0xf0dfcc,
-        pathDir: 'up',
-      },
-      {
-        x: 320,
-        y: 695,
-        roofColor: 0x9b8dbf,
-        roofDark: 0x67588b,
-        roofLight: 0xc9bbf0,
-        baseColor: 0xf5e8d8,
-        pathDir: 'up',
-      },
-      {
-        x: 1760,
-        y: 390,
-        roofColor: 0x76a3cc,
-        roofDark: 0x416d95,
-        roofLight: 0xacd2f5,
-        baseColor: 0xf5edd8,
-        pathDir: 'down',
-      },
-      {
-        x: 1780,
-        y: 1040,
-        roofColor: 0xe08f62,
-        roofDark: 0xa35c32,
-        roofLight: 0xffb98f,
-        baseColor: 0xf2e2cc,
-        pathDir: 'down',
-      },
-      {
-        x: 420,
-        y: 1320,
-        roofColor: 0x78ab78,
-        roofDark: 0x467546,
-        roofLight: 0xa3cca3,
-        baseColor: 0xeae1cf,
-        pathDir: 'up',
-      },
-      {
-        x: 950,
-        y: 330,
-        roofColor: 0xe39a74,
-        roofDark: 0xa66241,
-        roofLight: 0xffc6a8,
-        baseColor: 0xf6e7d4,
-        pathDir: 'down',
-      },
-      {
-        x: 1260,
-        y: 400,
-        roofColor: 0x8fb5db,
-        roofDark: 0x567ba1,
-        roofLight: 0xc2defa,
-        baseColor: 0xf4eadc,
-        pathDir: 'down',
-      },
-      {
-        x: 1250,
-        y: 710,
-        roofColor: 0xd98ba5,
-        roofDark: 0x9c556e,
-        roofLight: 0xffbdd4,
-        baseColor: 0xf5e5d0,
-        pathDir: 'up',
-      },
-      {
-        x: 1030,
-        y: 1320,
-        roofColor: 0xcba15c,
-        roofDark: 0x916b2f,
-        roofLight: 0xf5cf8e,
-        baseColor: 0xf2e3cf,
-        pathDir: 'up',
-      },
+      { x: 650, y: 330, roofColor: 0xe88da8, roofDark: 0xb55a72, roofLight: 0xffb8cb, baseColor: 0xf5e3cc, pathDir: 'down' },
+      { x: 900, y: 695, roofColor: 0xdca852, roofDark: 0xa47225, roofLight: 0xffd388, baseColor: 0xf0dfcc, pathDir: 'up' },
+      { x: 320, y: 695, roofColor: 0x9b8dbf, roofDark: 0x67588b, roofLight: 0xc9bbf0, baseColor: 0xf5e8d8, pathDir: 'up' },
+      { x: 1760, y: 390, roofColor: 0x76a3cc, roofDark: 0x416d95, roofLight: 0xacd2f5, baseColor: 0xf5edd8, pathDir: 'down' },
+      { x: 1780, y: 1040, roofColor: 0xe08f62, roofDark: 0xa35c32, roofLight: 0xffb98f, baseColor: 0xf2e2cc, pathDir: 'down' },
+      { x: 420, y: 1320, roofColor: 0x78ab78, roofDark: 0x467546, roofLight: 0xa3cca3, baseColor: 0xeae1cf, pathDir: 'up' },
+      { x: 950, y: 330, roofColor: 0xe39a74, roofDark: 0xa66241, roofLight: 0xffc6a8, baseColor: 0xf6e7d4, pathDir: 'down' },
+      { x: 1260, y: 400, roofColor: 0x8fb5db, roofDark: 0x567ba1, roofLight: 0xc2defa, baseColor: 0xf4eadc, pathDir: 'down' },
+      { x: 1250, y: 710, roofColor: 0xd98ba5, roofDark: 0x9c556e, roofLight: 0xffbdd4, baseColor: 0xf5e5d0, pathDir: 'up' },
+      { x: 1030, y: 1320, roofColor: 0xcba15c, roofDark: 0x916b2f, roofLight: 0xf5cf8e, baseColor: 0xf2e3cf, pathDir: 'up' },
     ];
   }
+
   getSignposts() {
     return [
-      { x: 672, y: 468 },
-      { x: 896, y: 468 },
-      { x: 1612, y: 468 },
-      { x: 672, y: 1096 },
-      { x: 1260, y: 468 },
-      { x: 1030, y: 1096 },
+      { x: 672, y: 468 }, { x: 896, y: 468 }, { x: 1612, y: 468 },
+      { x: 672, y: 1096 }, { x: 1260, y: 468 }, { x: 1030, y: 1096 },
     ];
   }
+
   getStreetLamps() {
     return [
-      { x: 678, y: 632 },
-      { x: 892, y: 632 },
-      { x: 1418, y: 468 },
-      { x: 1592, y: 632 },
-      { x: 892, y: 1096 },
-      { x: 1418, y: 1236 },
-      { x: 1245, y: 468 },
-      { x: 1245, y: 632 },
+      { x: 678, y: 632 }, { x: 892, y: 632 }, { x: 1418, y: 468 }, { x: 1592, y: 632 },
+      { x: 892, y: 1096 }, { x: 1418, y: 1236 }, { x: 1245, y: 468 }, { x: 1245, y: 632 },
     ];
   }
+
   getWoodenFences() {
     return [
-      { x: 470, y: 468, count: 8 },
-      { x: 930, y: 468, count: 3 },
-      { x: 450, y: 632, count: 3 },
-      { x: 930, y: 632, count: 9 },
-      { x: 1625, y: 632, count: 8 },
-      { x: 470, y: 1096, count: 8 },
-      { x: 1090, y: 468, count: 6 },
-      { x: 1090, y: 1096, count: 7 },
+      { x: 470, y: 468, count: 8 }, { x: 930, y: 468, count: 3 }, { x: 450, y: 632, count: 3 },
+      { x: 930, y: 632, count: 9 }, { x: 1625, y: 632, count: 8 }, { x: 470, y: 1096, count: 8 },
+      { x: 1090, y: 468, count: 6 }, { x: 1090, y: 1096, count: 7 },
     ];
   }
+
   isNearAnyHouse(x, y, minDx = 95, minDyTop = 120, minDyBottom = 85) {
     for (const h of this.getVillageHouses()) {
       const dx = Math.abs(x - h.x);
@@ -872,12 +836,14 @@ export class GameScene extends Phaser.Scene {
     }
     return false;
   }
+
   isOnMainPathOrPond(x, y) {
     const onHorizontalRoad = (y >= 460 && y <= 635) || (y >= 1090 && y <= 1240);
     const onVerticalRoad = (x >= 680 && x <= 890) || (x >= 1420 && x <= 1590);
     const onPond = x >= 1085 && x <= 1435 && y >= 95 && y <= 335;
     return onHorizontalRoad || onVerticalRoad || onPond;
   }
+
   createCleanTreeTexture() {
     const key = 'prop_clean_tree_v10';
     if (this.textures.exists(key)) return key;
@@ -901,6 +867,7 @@ export class GameScene extends Phaser.Scene {
     tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
     return key;
   }
+
   createElderTexture() {
     if (this.textures.exists('npc_elder_external')) {
       const extTex = this.textures.get('npc_elder_external');
@@ -946,7 +913,6 @@ export class GameScene extends Phaser.Scene {
     px(9, 10, 22, 23, '#574c6e');
     px(10, 11, 20, 21, '#e8e4f5');
     px(11, 12, 18, 19, '#cfc8e6');
-
     px(11, 22, 18, 18, '#2b1e38');
     px(12, 23, 16, 16, '#432d59');
     px(14, 23, 12, 16, '#261b33');
@@ -955,29 +921,23 @@ export class GameScene extends Phaser.Scene {
     px(19, 27, 2, 2, '#9e82ff');
     px(19, 30, 2, 2, '#ffd97d');
     px(19, 32, 2, 2, '#9e82ff');
-
     px(9, 21, 22, 6, '#2b1e38');
     px(10, 22, 20, 4, '#593d75');
     px(10, 25, 20, 1, '#ffd97d');
-
     px(13, 18, 2, 10, '#f5f2ff');
     px(25, 18, 2, 10, '#dcd6f0');
     px(10, 16, 1, 4, '#ffd97d');
     px(10, 19, 1, 2, '#9e82ff');
     px(29, 16, 1, 4, '#ffd97d');
     px(29, 19, 1, 2, '#9e82ff');
-
     px(8, 13, 3, 2, '#f7d8be');
     px(29, 13, 3, 2, '#e3be9e');
-
     px(13, 9, 14, 12, '#3b2c47');
     px(14, 10, 12, 10, '#fae0ca');
     px(23, 10, 3, 10, '#e3be9e');
-
     px(11, 5, 18, 7, '#4c4263');
     px(12, 6, 16, 5, '#f7f5ff');
     px(13, 7, 14, 3, '#e3def2');
-
     px(15, 14, 2, 2, '#d99826');
     px(23, 14, 2, 2, '#d99826');
     px(14, 13, 4, 1, '#c99b42');
@@ -985,7 +945,6 @@ export class GameScene extends Phaser.Scene {
     px(18, 14, 4, 1, '#c99b42');
     px(22, 13, 4, 1, '#c99b42');
     px(22, 16, 4, 1, '#c99b42');
-
     px(13, 39, 5, 3, '#261b33');
     px(22, 39, 5, 3, '#261b33');
     px(14, 39, 3, 1, '#ffd97d');
@@ -995,11 +954,13 @@ export class GameScene extends Phaser.Scene {
     tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
     return { key, isExternal: false };
   }
+
   getValidTreeCoords() {
     return this.getVillageTreeCoords().filter(
       ([x, y]) => !this.isOnMainPathOrPond(x, y) && !this.isNearAnyHouse(x, y)
     );
   }
+
   placeFullTrees() {
     const treeKey = this.createCleanTreeTexture();
     const validCoords = this.getValidTreeCoords();
@@ -1024,6 +985,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
   }
+
   drawPixel16Paths(g) {
     g.fillStyle(0xebd8ab, 1);
     g.fillRect(0, 490, 2200, 120);
@@ -1064,35 +1026,17 @@ export class GameScene extends Phaser.Scene {
       g.fillRect(x, 548, 12, 3);
     }
   }
+
   drawCuteFlowersAndGrass(g) {
     const grassClumps = [
-      [180, 195],
-      [350, 265],
-      [510, 185],
-      [930, 195],
-      [1630, 255],
-      [215, 395],
-      [595, 415],
-      [965, 425],
-      [1325, 415],
-      [1685, 435],
-      [215, 775],
-      [545, 795],
-      [930, 825],
-      [1245, 765],
-      [1645, 825],
-      [295, 1025],
-      [645, 1035],
-      [1025, 1025],
-      [1385, 1045],
-      [1725, 1285],
+      [180, 195], [350, 265], [510, 185], [930, 195], [1630, 255],
+      [215, 395], [595, 415], [965, 425], [1325, 415], [1685, 435],
+      [215, 775], [545, 795], [930, 825], [1245, 765], [1645, 825],
+      [295, 1025], [645, 1035], [1025, 1025], [1385, 1045], [1725, 1285],
     ];
 
     for (const [x, y] of grassClumps) {
-      if (
-        this.isOnMainPathOrPond(x, y) ||
-        this.isNearAnyHouse(x, y, 72, 95, 65)
-      )
+      if (this.isOnMainPathOrPond(x, y) || this.isNearAnyHouse(x, y, 72, 95, 65))
         continue;
       g.fillStyle(0x5da85c, 0.55);
       g.fillRect(x - 7, y + 1, 16, 3);
@@ -1114,10 +1058,7 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < 210; i++) {
       const x = ((i * 193) % 2130) + 35;
       const y = ((i * 127) % 1530) + 35;
-      if (
-        this.isOnMainPathOrPond(x, y) ||
-        this.isNearAnyHouse(x, y, 70, 95, 65)
-      )
+      if (this.isOnMainPathOrPond(x, y) || this.isNearAnyHouse(x, y, 70, 95, 65))
         continue;
 
       const petal = petalColors[i % petalColors.length];
@@ -1136,33 +1077,30 @@ export class GameScene extends Phaser.Scene {
       g.fillRect(x - 1, y - 1, 2, 2);
     }
   }
+
   drawSignpost(g, x, y) {
     g.fillStyle(0x5da85c, 0.55);
     g.fillRect(x - 9, y + 7, 18, 4);
-
     g.fillStyle(0x3b291e, 1);
     g.fillRect(x - 3, y - 2, 6, 11);
     g.fillStyle(0x8d6243, 1);
     g.fillRect(x - 2, y - 1, 4, 9);
-
     g.fillStyle(0x3b291e, 1);
     g.fillRect(x - 11, y - 15, 22, 14);
     g.fillStyle(0xc49263, 1);
     g.fillRect(x - 9, y - 13, 18, 10);
     g.fillStyle(0xdfb082, 1);
     g.fillRect(x - 8, y - 12, 14, 3);
-
     g.fillStyle(0x5c3d28, 1);
     g.fillRect(x - 5, y - 8, 8, 2);
     g.fillRect(x + 1, y - 9, 2, 4);
   }
+
   drawWoodenFence(g, startX, y, count) {
     const postSpacing = 18;
     const totalWidth = (count - 1) * postSpacing + 6;
-
     g.fillStyle(0x5da85c, 0.45);
     g.fillRect(startX - 4, y + 6, totalWidth + 4, 4);
-
     g.fillStyle(0x3b291e, 1);
     g.fillRect(startX, y - 10, totalWidth, 4);
     g.fillRect(startX, y - 3, totalWidth, 4);
@@ -1180,19 +1118,17 @@ export class GameScene extends Phaser.Scene {
       g.fillRect(px + 1, y - 13, 2, 6);
     }
   }
+
   drawStreetLamp(g, x, y) {
     g.fillStyle(0xffe885, 0.16);
     g.fillCircle(x, y - 24, 18);
-
     g.fillStyle(0x5da85c, 0.55);
     g.fillRect(x - 6, y + 6, 12, 4);
-
     g.fillStyle(0x37313d, 1);
     g.fillRect(x - 5, y + 3, 10, 4);
     g.fillRect(x - 2, y - 18, 4, 22);
     g.fillStyle(0x635b6b, 1);
     g.fillRect(x - 1, y - 17, 2, 20);
-
     g.fillStyle(0x37313d, 1);
     g.fillRect(x - 7, y - 29, 14, 3);
     g.fillRect(x - 5, y - 26, 10, 9);
@@ -1201,16 +1137,15 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(0xffffff, 0.85);
     g.fillRect(x - 2, y - 24, 3, 3);
   }
+
   drawFlowerPot(g, x, y, flowerColor) {
     if (this.isOnMainPathOrPond(x, y)) return;
     g.fillStyle(0x5da85c, 0.6);
     g.fillEllipse(x, y + 7, 15, 5);
-
     g.fillStyle(0x3b6e44, 1);
     g.fillRect(x - 2, y - 5, 4, 4);
     g.fillStyle(0x5ab35c, 1);
     g.fillRect(x - 1, y - 5, 2, 4);
-
     g.fillStyle(0x523b4a, 0.75);
     g.fillRect(x - 5, y - 11, 10, 5);
     g.fillStyle(flowerColor, 1);
@@ -1219,7 +1154,6 @@ export class GameScene extends Phaser.Scene {
     g.fillRect(x - 1.5, y - 10, 3, 3);
     g.fillStyle(0xfff9cc, 1);
     g.fillRect(x - 1, y - 8, 2, 2);
-
     g.fillStyle(0x5c3728, 1);
     g.fillRect(x - 7, y - 4, 14, 10);
     g.fillStyle(0xc87d55, 1);
@@ -1227,6 +1161,7 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(0xdc936b, 1);
     g.fillRect(x - 6, y - 3, 12, 2);
   }
+
   drawHousePath(g, house) {
     const { x, y, pathDir } = house;
     const stepColor = 0xe3cca0;
@@ -1262,6 +1197,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
   }
+
   drawWorld() {
     const g = this.add.graphics().setDepth(0);
 
@@ -1305,18 +1241,13 @@ export class GameScene extends Phaser.Scene {
     for (const lamp of this.getStreetLamps()) {
       this.drawStreetLamp(g, lamp.x, lamp.y);
     }
-
     for (const house of this.getVillageHouses()) {
       this.drawHouse(g, house.x, house.y, house);
     }
 
     const extraPots = [
-      [580, 472, 0xffb3de],
-      [990, 472, 0xffe680],
-      [1180, 472, 0xb8e0ff],
-      [580, 628, 0xe2c2ff],
-      [1180, 628, 0xffb3de],
-      [580, 1100, 0xffe680],
+      [580, 472, 0xffb3de], [990, 472, 0xffe680], [1180, 472, 0xb8e0ff],
+      [580, 628, 0xe2c2ff], [1180, 628, 0xffb3de], [580, 1100, 0xffe680],
       [990, 1100, 0xb8e0ff],
     ];
     for (const [px, py, col] of extraPots) {
@@ -1414,6 +1345,7 @@ export class GameScene extends Phaser.Scene {
       this.obstacles.add(r);
     }
   }
+
   drawHouse(g, x, y, config) {
     const { roofColor, roofDark, roofLight, baseColor, pathDir } = config;
 
@@ -1534,35 +1466,48 @@ export class GameScene extends Phaser.Scene {
     this.drawFlowerPot(g, x - 58, y + 26, 0xffb3de);
     this.drawFlowerPot(g, x + 58, y + 26, 0xffe680);
   }
+
   update(time, delta) {
-    this.syncTouchControlsVisibility?.();
-    if (this.ui.dialogue.classList.contains('hidden') && !this.battle.active) {
-      this.player.update(this.keys);
-      this.physics.overlap(this.player.sprite, this.slime, () => {
-        if (time - this.interactCooldown > 1300) {
-          this.interactCooldown = time;
-          this.battle.start();
+    try {
+      this.syncTouchControlsVisibility?.();
+      const dialogueHidden = !this.ui?.dialogue || this.ui.dialogue.classList.contains('hidden');
+      if (dialogueHidden && !this.battle?.active && this.player?.update && this.keys) {
+        this.player.update(this.keys);
+        if (this.player?.sprite && this.slime) {
+          this.physics.overlap(this.player.sprite, this.slime, () => {
+            if (time - this.interactCooldown > 1300) {
+              this.interactCooldown = time;
+              this.battle?.start?.();
+            }
+          });
         }
-      });
-      const d = Phaser.Math.Distance.Between(
-        this.player.sprite.x,
-        this.player.sprite.y,
-        790,
-        515
-      );
-      if (d < 65) {
-        this.nearby = 'elder';
-      } else this.nearby = null;
-      if (
-        Phaser.Input.Keyboard.JustDown(this.keys.e) &&
-        this.nearby === 'elder'
-      )
-        this.talkElder();
-      if (Phaser.Input.Keyboard.JustDown(this.keys.space) && !this.nearby) {
-        this.ui.toast('สำรวจต่อไปเพื่อค้นหามอนสเตอร์');
+        if (this.player?.sprite) {
+          const d = Phaser.Math.Distance.Between(
+            this.player.sprite.x,
+            this.player.sprite.y,
+            790,
+            515
+          );
+          this.nearby = d < 65 ? 'elder' : null;
+        }
+        if (
+          this.keys.e &&
+          Phaser.Input.Keyboard.JustDown(this.keys.e) &&
+          this.nearby === 'elder'
+        ) {
+          this.talkElder();
+        }
+        if (
+          this.keys.space &&
+          Phaser.Input.Keyboard.JustDown(this.keys.space) &&
+          !this.nearby
+        ) {
+          this.ui?.toast?.('สำรวจต่อไปเพื่อค้นหามอนสเตอร์');
+        }
       }
-    }
+    } catch (_) {}
   }
+
   talkElder() {
     if (!this.quests.talkedToElder) {
       this.ui.say(
@@ -1603,6 +1548,7 @@ export class GameScene extends Phaser.Scene {
       );
     }
   }
+
   addExp(n) {
     this.stats.exp += n;
     while (this.stats.exp >= this.stats.nextExp) {
@@ -1618,30 +1564,43 @@ export class GameScene extends Phaser.Scene {
     this.refreshHUD();
     this.saveGame();
   }
+
   refreshHUD() {
     const s = this.stats;
-    document.getElementById('level-label').textContent = 'Lv. ' + s.level;
-    document.getElementById('hp-label').textContent = `HP ${s.hp}/${s.maxHp}`;
-    document.getElementById('mp-label').textContent = `MP ${s.mp}/${s.maxMp}`;
-    document.getElementById('hp-bar').style.width =
-      (s.hp / s.maxHp) * 100 + '%';
-    document.getElementById('mp-bar').style.width =
-      (s.mp / s.maxMp) * 100 + '%';
+    const levelEl = document.getElementById('level-label');
+    const hpLabelEl = document.getElementById('hp-label');
+    const mpLabelEl = document.getElementById('mp-label');
+    const hpBarEl = document.getElementById('hp-bar');
+    const mpBarEl = document.getElementById('mp-bar');
+
+    if (levelEl) levelEl.textContent = 'Lv. ' + s.level;
+    if (hpLabelEl) hpLabelEl.textContent = `HP ${s.hp}/${s.maxHp}`;
+    if (mpLabelEl) mpLabelEl.textContent = `MP ${s.mp}/${s.maxMp}`;
+    if (hpBarEl) hpBarEl.style.width = (s.hp / s.maxHp) * 100 + '%';
+    if (mpBarEl) mpBarEl.style.width = (s.mp / s.maxMp) * 100 + '%';
   }
+
   updateQuest() {
-    document.getElementById('quest-label').textContent = this.quests.text;
-    document.getElementById('quest-progress').textContent =
-      this.quests.progress;
+    const questLabelEl = document.getElementById('quest-label');
+    const questProgressEl = document.getElementById('quest-progress');
+    if (questLabelEl && this.quests?.text) {
+      questLabelEl.textContent = this.quests.text;
+    }
+    if (questProgressEl && this.quests?.progress) {
+      questProgressEl.textContent = this.quests.progress;
+    }
   }
+
   saveGame() {
     this.saveSystem.save({
+      character: this.selectedCharacter,
       stats: this.stats,
       quests: {
-        talkedToElder: this.quests.talkedToElder,
-        slimesDefeated: this.quests.slimesDefeated,
+        talkedToElder: this.quests?.talkedToElder || false,
+        slimesDefeated: this.quests?.slimesDefeated || 0,
       },
-      x: this.player?.sprite.x ?? 480,
-      y: this.player?.sprite.y ?? 330,
+      x: this.player?.sprite?.x ?? 480,
+      y: this.player?.sprite?.y ?? 330,
       introSeen: this.introSeen,
     });
   }
