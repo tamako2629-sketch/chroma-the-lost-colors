@@ -1,6 +1,6 @@
 export class CutsceneScene extends Phaser.Scene {
   constructor() {
-    super('Cutscene');
+    super('CutsceneScene');
   }
 
   init() {
@@ -31,6 +31,16 @@ export class CutsceneScene extends Phaser.Scene {
       txt.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
     return txt;
+  }
+
+  goToNextScene() {
+    if (this.scene.get('CharacterSelectScene')) {
+      this.scene.start('CharacterSelectScene');
+    } else if (this.scene.get('CharacterSelect')) {
+      this.scene.start('CharacterSelect');
+    } else if (this.scene.get('GameScene')) {
+      this.scene.start('GameScene');
+    }
   }
 
   create() {
@@ -64,7 +74,7 @@ export class CutsceneScene extends Phaser.Scene {
     this.renderSlide();
 
     this.addButton(width / 2 - 110, height * 0.78, 'ข้าม', () => {
-      this.scene.start('CharacterSelect');
+      this.goToNextScene();
     });
 
     this.addButton(width / 2 + 110, height * 0.78, 'ถัดไป', () => {
@@ -72,7 +82,7 @@ export class CutsceneScene extends Phaser.Scene {
         this.stepIndex++;
         this.renderSlide();
       } else {
-        this.scene.start('CharacterSelect');
+        this.goToNextScene();
       }
     });
   }
