@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>CHROMA: The Lost Colors</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles/game.css" />
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  </head>
+  <body>
+    <main id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">✦</span>
+          <div><b>CHROMA</b><small>THE LOST COLORS</small></div>
+        </div>
+        <div class="top-actions">
+          <span id="save-status">เกมบันทึกอัตโนมัติ</span>
+          <button id="save-btn" class="mini-btn" title="บันทึกเกม">
+            บันทึก
+          </button>
+          <button
+            id="fullscreen-btn"
+            class="mini-btn fullscreen-btn"
+            type="button"
+            title="เล่นเต็มหน้าจอ"
+          >
+            ⛶ เต็มจอ
+          </button>
+        </div>
+      </header>
+      <section class="game-shell">
+        <div id="game-container" aria-label="พื้นที่เล่นเกม">
+          <div id="touch-controls" class="touch-controls" aria-hidden="true">
+            <div class="dpad">
+              <button type="button" class="pad-btn up" data-key="ArrowUp">
+                ▲
+              </button>
+              <div class="dpad-mid">
+                <button type="button" class="pad-btn left" data-key="ArrowLeft">
+                  ◀
+                </button>
+                <button
+                  type="button"
+                  class="pad-btn right"
+                  data-key="ArrowRight"
+                >
+                  ▶
+                </button>
+              </div>
+              <button type="button" class="pad-btn down" data-key="ArrowDown">
+                ▼
+              </button>
+            </div>
+            <div class="action-pads">
+              <button type="button" class="act-btn" data-key="KeyE">
+                คุย (E)
+              </button>
+              <button type="button" class="act-btn primary" data-key="Space">
+                โจมตี
+              </button>
+            </div>
+          </div>
+        </div>
+        <aside class="hud">
+          <div class="hero-card">
+            <div class="hero-avatar">✧</div>
+            <div class="hero-info">
+              <b>ผู้กอบกู้</b><span id="level-label">Lv. 1</span>
+              <div class="bar"><i id="hp-bar"></i></div>
+              <small id="hp-label">HP 100/100</small>
+              <div class="bar mana"><i id="mp-bar"></i></div>
+              <small id="mp-label">MP 30/30</small>
+            </div>
+          </div>
+          <div class="hud-box">
+            <b>ภารกิจปัจจุบัน</b>
+            <p id="quest-label">พบผู้เฒ่าแห่งหมู่บ้าน</p>
+            <small id="quest-progress">คุยกับผู้เฒ่าเพื่อเริ่มต้น</small>
+          </div>
+          <div class="hud-box">
+            <b>บันทึกการผจญภัย</b>
+            <p id="hint-label">เดินด้วย WASD หรือปุ่มลูกศร</p>
+            <small>กด E เพื่อคุย / Space เพื่อโจมตี</small>
+          </div>
+          <div class="hud-buttons">
+            <button id="quest-btn">ภารกิจ</button
+            ><button id="help-btn">วิธีเล่น</button>
+          </div>
+        </aside>
+      </section>
+      <footer>
+        WASD / ลูกศร: เดิน • E: คุย / ตรวจสอบ • Space: โจมตี • Esc: ปิดหน้าต่าง
+      </footer>
+
+      <div id="dialogue" class="overlay hidden">
+        <div class="cg-scene">
+          <div class="cg-caption">CHROMA • MEMORY OF THE WORLD</div>
+          <div class="dialogue-frame">
+            <div class="frame-gem">✧</div>
+            <div class="speaker" id="speaker">ผู้เฒ่าแห่งหมู่บ้าน</div>
+            <div id="dialogue-text">ยินดีต้อนรับ ผู้กอบกู้...</div>
+            <div class="dialogue-controls">
+              <button id="auto-btn">AUTO: OFF</button
+              ><button id="skip-btn">ข้าม</button
+              ><button id="next-btn">ถัดไป ▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="battle" class="overlay hidden">
+        <div class="battle-panel">
+          <div class="battle-title">✦ CHROMA BATTLE ✦</div>
+          <div class="enemy-art" id="enemy-art">◉</div>
+          <h2 id="enemy-name">สไลม์สีหม่น</h2>
+          <div class="enemy-hp"><i id="enemy-hp-bar"></i></div>
+          <p id="battle-log">มอนสเตอร์ปรากฏตัว!</p>
+          <div id="question-area" class="question-area">
+            <b id="question-text">เลือกการกระทำ</b>
+            <div id="answer-list" class="answers">
+              <button data-action="attack">โจมตีธรรมดา</button>
+              <button data-action="skill">สกิลแสง (ตอบคำถาม)</button>
+              <button data-action="potion">ใช้โพชั่น</button>
+              <button data-action="run">หนี</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="notice" class="notice hidden"></div>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
