@@ -271,21 +271,37 @@ export class TitleScene extends Phaser.Scene {
 
       if (def.enabled) {
         btnObj.setInteractive({ useHandCursor: true });
-        btnObj.on('pointerover', () => {
-          this.selectedIndex = index;
-          this.updateSelectionVisuals();
-        });
-        btnObj.on('pointerdown', () => {
+        if (btnObj.width && btnObj.height) {
+          btnObj.setSize(
+            Math.max(btnObj.width, 180),
+            Math.max(btnObj.height, 48)
+          );
+          if (btnObj.input?.hitArea) {
+            btnObj.input.hitArea.setTo(0, 0, btnObj.width, btnObj.height);
+          }
+        }
+
+        let triggered = false;
+        const activateButton = () => {
+          if (triggered) return;
+          triggered = true;
           this.selectedIndex = index;
           this.updateSelectionVisuals();
           this.tweens.add({
             targets: btnObj,
             scale: baseScale * 0.94,
-            duration: 70,
+            duration: 60,
             yoyo: true,
             onComplete: () => def.action(),
           });
+        };
+
+        btnObj.on('pointerover', () => {
+          this.selectedIndex = index;
+          this.updateSelectionVisuals();
         });
+        btnObj.on('pointerdown', activateButton);
+        btnObj.on('pointerup', activateButton);
       } else {
         btnObj.setAlpha(0.42);
         if (btnObj.setTint) {
@@ -367,7 +383,14 @@ export class TitleScene extends Phaser.Scene {
     try {
       window.chromaUI?.save?.reset?.();
     } catch (_) {}
-    this.scene.start('CutsceneScene');
+
+    if (this.scene.get('CutsceneScene')) {
+      this.scene.start('CutsceneScene');
+    } else if (this.scene.get('CharacterSelectScene')) {
+      this.scene.start('CharacterSelectScene');
+    } else if (this.scene.get('GameScene')) {
+      this.scene.start('GameScene');
+    }
   }
 
   continueGame() {
