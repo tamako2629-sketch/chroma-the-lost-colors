@@ -31,8 +31,13 @@ export class PlayerSystem {
     this.sprite.setDepth(8);
     this.sprite.setCollideWorldBounds(true);
 
-    this.sprite.body.setSize(18, 16);
-    this.sprite.body.setOffset(7, 18);
+    // เงาใต้เท้าให้ตัวละครดูยืนติดพื้นไม่ลอย
+    this.groundShadow = scene.add
+      .ellipse(x, y + 20, 22, 8, 0x2d422c, 0.35)
+      .setDepth(7);
+
+    this.sprite.body.setSize(18, 14);
+    this.sprite.body.setOffset(7, 20);
 
     this.loadGenderWalkSprite();
   }
@@ -51,8 +56,119 @@ export class PlayerSystem {
     );
   }
 
+  // เก็บขอบขาว/ขอบฝ้า และจัดแต่ละเฟรมให้ตรงกลางช่อง ไม่ให้เฟรมข้างๆ โผล่มาซ้อน
+  buildNormalizedSheetCanvas(img, cols, rows) {
+    const srcCanvas = document.createElement('canvas');
+    srcCanvas.width = img.width;
+    srcCanvas.height = img.height;
+    const srcCtx = srcCanvas.getContext('2d');
+    srcCtx.imageSmoothingEnabled = false;
+    srcCtx.drawImage(img, 0, 0);
+
+    const imgData = srcCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+    const data = imgData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const a = data[i + 3];
+      if (a === 0) continue;
+
+      const isLightEdge = r >= 210 && g >= 210 && b >= 210;
+      if (a < 160 && isLightEdge) {
+        data[i + 3] = 0;
+      } else if (a < 215 && isLightEdge) {
+        data[i + 3] = Math.round(a * 0.2);
+      } else if (a < 95) {
+        data[i + 3] = 0;
+      }
+    }
+    srcCtx.putImageData(imgData, 0, 0);
+
+    const cellW = Math.floor(img.width / cols);
+    const cellH = Math.floor(img.height / rows);
+
+    // หาขอบเขตพิกเซลจริงของตัวละครในแต่ละช่องเพื่อจัดกึ่งกลางให้เท่ากันทุกเฟรม
+    let maxBoxW = 1;
+    let maxBoxH = 1;
+    const boxes = [];
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cx = c * cellW;
+        const cy = r * cellH;
+        const cData = srcCtx.getImageData(cx, cy, cellW, cellH).data;
+
+        let minX = cellW;
+        let maxX = -1;
+        let minY = cellH;
+        let maxY = -1;
+
+        for (let py = 0; py < cellH; py++) {
+          for (let px = 0; px < cellW; px++) {
+            const alpha = cData[(py * cellW + px) * 4 + 3];
+            if (alpha > 40) {
+              if (px < minX) minX = px;
+              if (px > maxX) maxX = px;
+              if (py < minY) minY = py;
+              if (py > maxY) maxY = py;
+            }
+          }
+        }
+
+        if (maxX >= minX && maxY >= minY) {
+          const bw = maxX - minX + 1;
+          const bh = maxY - minY + 1;
+          maxBoxW = Math.max(maxBoxW, bw);
+          maxBoxH = Math.max(maxBoxH, bh);
+          boxes.push({ cx, cy, minX, maxX, minY, maxY, bw, bh, empty: false });
+        } else {
+          boxes.push({ cx, cy, empty: true });
+        }
+      }
+    }
+
+    const padX = 6;
+    const padY = 6;
+    const outFrameW = maxBoxW + padX * 2;
+    const outFrameH = maxBoxH + padY * 2;
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = outFrameW * cols;
+    outCanvas.height = outFrameH * rows;
+    const outCtx = outCanvas.getContext('2d');
+    outCtx.imageSmoothingEnabled = false;
+
+    boxes.forEach((box, idx) => {
+      if (box.empty) return;
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const destX = col * outFrameW + Math.floor((outFrameW - box.bw) / 2);
+      const destY = row * outFrameH + (outFrameH - padY - box.bh);
+
+      outCtx.drawImage(
+        srcCanvas,
+        box.cx + box.minX,
+        box.cy + box.minY,
+        box.bw,
+        box.bh,
+        destX,
+        destY,
+        box.bw,
+        box.bh
+      );
+    });
+
+    return {
+      canvas: outCanvas,
+      frameW: outFrameW,
+      frameH: outFrameH,
+    };
+  }
+
   loadGenderWalkSprite() {
-    const texKey = `chroma_player_walk_${this.genderKey}_v3`;
+    const texKey = `chroma_player_walk_${this.genderKey}_norm_v1`;
     const url = this.isFemale ? WALK_SPRITE_FEMALE_URL : WALK_SPRITE_MALE_URL;
 
     if (this.scene.textures.exists(texKey)) {
@@ -63,10 +179,26 @@ export class PlayerSystem {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      if (!this.scene || !this.scene.textures || !this.sprite || !this.sprite.active) return;
+      if (!this.scene || !this.scene.textures || !this.sprite || !this.sprite.active) {
+        return;
+      }
+      const cfg = SPRITE_GRID_CONFIG[this.genderKey] || {};
+      const cols = cfg.cols || 3;
+      const rows = cfg.rows || 4;
+      const built = this.buildNormalizedSheetCanvas(img, cols, rows);
+
       if (!this.scene.textures.exists(texKey)) {
-        const tex = this.scene.textures.addImage(texKey, img);
-        if (tex) tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        const tex = this.scene.textures.addSpriteSheet(texKey, built.canvas, {
+          frameWidth: built.frameW,
+          frameHeight: built.frameH,
+        });
+        if (tex) {
+          tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+          tex._customCols = cols;
+          tex._customRows = rows;
+          tex._customFrameW = built.frameW;
+          tex._customFrameH = built.frameH;
+        }
       }
       this.applyLoadedTexture(texKey);
     };
@@ -76,72 +208,32 @@ export class PlayerSystem {
     img.src = url;
   }
 
-  resolveGridSize(w, h) {
-    const cfg = SPRITE_GRID_CONFIG[this.genderKey] || {};
-    if (cfg.cols && cfg.rows) {
-      return { cols: Math.max(1, cfg.cols), rows: Math.max(1, cfg.rows) };
-    }
-
-    const ratio = w / h;
-    if (Math.abs(ratio - 0.75) < 0.08 && w >= 72 && h >= 96) {
-      return { cols: 3, rows: 4 };
-    }
-    if (Math.abs(ratio - 1.0) < 0.08 && w >= 128 && h >= 128) {
-      return { cols: 4, rows: 4 };
-    }
-    if (ratio >= 2.2 && w > h) {
-      return { cols: 4, rows: 1 };
-    }
-    if (ratio <= 0.45 && h > w) {
-      return { cols: 1, rows: 4 };
-    }
-    return { cols: 1, rows: 1 };
-  }
-
   applyLoadedTexture(texKey) {
     const tex = this.scene.textures.get(texKey);
-    const src = tex?.getSourceImage?.();
-    if (!src || !src.width || !src.height) return;
+    if (!tex) return;
 
-    const w = src.width;
-    const h = src.height;
-    const { cols, rows } = this.resolveGridSize(w, h);
+    const cols = tex._customCols || 3;
+    const rows = tex._customRows || 4;
+    const frameW = tex._customFrameW || Math.floor((tex.getSourceImage()?.width || 96) / cols);
+    const frameH = tex._customFrameH || Math.floor((tex.getSourceImage()?.height || 128) / rows);
 
-    if (cols > 1 || rows > 1) {
-      const sheetKey = `${texKey}_grid_${cols}x${rows}`;
-      if (!this.scene.textures.exists(sheetKey)) {
-        const frameW = Math.max(1, Math.floor(w / cols));
-        const frameH = Math.max(1, Math.floor(h / rows));
-        const sheetTex = this.scene.textures.addSpriteSheet(sheetKey, src, {
-          frameWidth: frameW,
-          frameHeight: frameH,
-        });
-        if (sheetTex) sheetTex.setFilter(Phaser.Textures.FilterMode.NEAREST);
-      }
-      this.hasSpriteSheet = true;
-      this.sheetCols = cols;
-      this.sheetRows = rows;
-      this.totalFrames = cols * rows;
-      const idleCol = cols === 3 ? 1 : 0;
-      this.sprite.setTexture(sheetKey, idleCol);
-      this.fitSpriteScale(Math.floor(w / cols), Math.floor(h / rows));
-    } else {
-      this.hasSpriteSheet = false;
-      this.sheetCols = 1;
-      this.sheetRows = 1;
-      this.totalFrames = 1;
-      this.sprite.setTexture(texKey);
-      this.fitSpriteScale(w, h);
-    }
+    this.hasSpriteSheet = cols > 1 || rows > 1;
+    this.sheetCols = cols;
+    this.sheetRows = rows;
+    this.totalFrames = cols * rows;
+
+    const idleCol = cols === 3 ? 1 : 0;
+    this.sprite.setTexture(texKey, idleCol);
+    this.fitSpriteScale(frameW, frameH);
   }
 
   fitSpriteScale(frameW, frameH) {
-    const targetHeight = 48;
+    const targetHeight = 46;
     const scale = targetHeight / frameH;
     this.sprite.setScale(scale);
 
     const bodyW = Math.max(14, Math.round(frameW * 0.42));
-    const bodyH = Math.max(12, Math.round(frameH * 0.28));
+    const bodyH = Math.max(12, Math.round(frameH * 0.26));
     this.sprite.body.setSize(bodyW, bodyH);
     this.sprite.body.setOffset(
       Math.round((frameW - bodyW) / 2),
@@ -248,6 +340,10 @@ export class PlayerSystem {
 
     this.sprite.setVelocity(vx * this.speed, vy * this.speed);
 
+    if (this.groundShadow && this.sprite) {
+      this.groundShadow.setPosition(this.sprite.x, this.sprite.y + 20);
+    }
+
     const moving = vx !== 0 || vy !== 0;
     if (moving) {
       if (Math.abs(vx) > Math.abs(vy)) {
@@ -269,16 +365,6 @@ export class PlayerSystem {
         this.sprite.setFlipX(false);
         this.sprite.setAngle(0);
         this.sprite.setFrame(row * this.sheetCols + col);
-      } else if (this.hasSpriteSheet && this.totalFrames > 1) {
-        this.animFrameTimer += 1;
-        if (this.animFrameTimer >= 7) {
-          this.animFrameTimer = 0;
-          this.animFrameIndex = (this.animFrameIndex + 1) % this.totalFrames;
-        }
-        this.sprite.setAngle(0);
-        this.sprite.setFrame(this.animFrameIndex);
-        if (this.facing === 'left') this.sprite.setFlipX(true);
-        else if (this.facing === 'right') this.sprite.setFlipX(false);
       } else {
         this.walkTime += 0.22;
         this.sprite.y += Math.sin(this.walkTime * 2) * 0.55;
@@ -296,8 +382,6 @@ export class PlayerSystem {
         const row = dirRowMap[this.facing] ?? 0;
         const idleCol = this.sheetCols === 3 ? 1 : 0;
         this.sprite.setFrame(row * this.sheetCols + idleCol);
-      } else if (this.hasSpriteSheet && this.totalFrames > 1) {
-        this.sprite.setFrame(0);
       }
     }
   }
