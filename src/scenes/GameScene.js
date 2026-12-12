@@ -50,7 +50,6 @@ export class GameScene extends Phaser.Scene {
     try {
       this.cameras.main.setBackgroundColor('#88d482');
       this.cameras.main.setRoundPixels(true);
-      // ใช้ zoom = 1 เพื่อให้พิกเซลและเส้นขอบตรงลงตัว ไม่แตกจากสเกลทศนิยม
       this.cameras.main.setZoom(1);
       this.cameras.main.fadeIn(160, 0, 0, 0);
 
@@ -92,7 +91,6 @@ export class GameScene extends Phaser.Scene {
         if (this.obstacles) {
           this.physics.add.collider(this.player.sprite, this.obstacles);
         }
-        // ตามตัวละครลื่นขึ้น ลดอาการลากภาพตอนขยับ
         this.cameras.main.startFollow(this.player.sprite, true, 0.16, 0.16);
       }
 
@@ -235,16 +233,14 @@ export class GameScene extends Phaser.Scene {
         position: absolute !important;
         left: 50% !important;
         right: auto !important;
-        bottom: 2% !important;
+        bottom: 12px !important;
         transform: translateX(-50%) !important;
-        width: min(92vw, 960px, calc(42vh * (1000 / 356))) !important;
+        width: min(92vw, 960px) !important;
+        max-height: 44dvh !important;
         height: auto !important;
         aspect-ratio: 1000 / 356 !important;
         min-width: 0 !important;
         min-height: 0 !important;
-        max-width: none !important;
-        max-height: none !important;
-        container-type: inline-size !important;
         padding: 0 !important;
         margin: 0 !important;
         background: transparent !important;
@@ -255,6 +251,15 @@ export class GameScene extends Phaser.Scene {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         overflow: visible !important;
+        pointer-events: auto !important;
+        z-index: 25 !important;
+      }
+      @media (orientation: landscape) and (max-height: 520px) {
+        .dialogue-frame.chroma-themed-frame {
+          width: min(86vw, calc(58dvh * (1000 / 356))) !important;
+          max-height: 58dvh !important;
+          bottom: 8px !important;
+        }
       }
       .dialogue-frame.chroma-themed-frame::before,
       .dialogue-frame.chroma-themed-frame::after,
@@ -268,8 +273,6 @@ export class GameScene extends Phaser.Scene {
         inset: 0 !important;
         width: 100% !important;
         height: 100% !important;
-        max-width: none !important;
-        max-height: none !important;
         object-fit: fill !important;
         pointer-events: none !important;
         user-select: none !important;
@@ -288,18 +291,18 @@ export class GameScene extends Phaser.Scene {
         align-items: center !important;
         justify-content: center !important;
         margin: 0 !important;
-        padding: 0 1cqi !important;
+        padding: 0 8px !important;
         color: #fff6e5 !important;
         font-weight: 600 !important;
-        font-size: 1.75cqi !important;
+        font-size: clamp(11px, 1.5vw, 18px) !important;
         line-height: 1.15 !important;
-        letter-spacing: 0.02cqi !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
         text-shadow: 0 1px 4px rgba(28, 16, 48, 0.9) !important;
         background: transparent !important;
         border: none !important;
+        pointer-events: none !important;
         z-index: 2 !important;
       }
       .dialogue-frame.chroma-themed-frame #dialogue-text {
@@ -316,10 +319,11 @@ export class GameScene extends Phaser.Scene {
         margin: 0 !important;
         padding: 0 !important;
         color: #2f2342 !important;
-        font-size: 1.9cqi !important;
-        line-height: 1.45 !important;
+        font-size: clamp(12px, 1.65vw, 20px) !important;
+        line-height: 1.4 !important;
         text-align: left !important;
         overflow-y: auto !important;
+        pointer-events: auto !important;
         z-index: 2 !important;
       }
       .dialogue-frame.chroma-themed-frame .dialogue-controls {
@@ -331,14 +335,17 @@ export class GameScene extends Phaser.Scene {
         display: flex !important;
         align-items: center !important;
         justify-content: flex-end !important;
-        gap: 0.8cqi !important;
-        z-index: 2 !important;
+        gap: 8px !important;
+        pointer-events: auto !important;
+        z-index: 5 !important;
       }
       .dialogue-frame.chroma-themed-frame .dialogue-controls button {
-        font-size: 1.3cqi !important;
+        font-size: clamp(11px, 1.1vw, 14px) !important;
         line-height: 1.2 !important;
-        padding: 0.45cqi 1.1cqi !important;
-        border-radius: 0.6cqi !important;
+        padding: 5px 11px !important;
+        border-radius: 8px !important;
+        pointer-events: auto !important;
+        touch-action: manipulation !important;
       }
     `;
     document.head.appendChild(style);
@@ -349,8 +356,6 @@ export class GameScene extends Phaser.Scene {
     this.ui._portraitHooked = true;
 
     this.injectDialogueFrameStyles();
-    document.documentElement.style.overflow = 'hidden';
-    document.body.style.overflow = 'hidden';
 
     [ELDER_PORTRAIT_URL, ELDER_FRAME_URL].forEach((url) => {
       if (url) {
@@ -430,9 +435,12 @@ export class GameScene extends Phaser.Scene {
 
         const speakerEl = frameEl.querySelector('.speaker');
         const textEl = frameEl.querySelector('#dialogue-text');
-        if (speakerEl && theme.speakerColor)
+        if (speakerEl && theme.speakerColor) {
           speakerEl.style.color = theme.speakerColor;
-        if (textEl && theme.textColor) textEl.style.color = theme.textColor;
+        }
+        if (textEl && theme.textColor) {
+          textEl.style.color = theme.textColor;
+        }
       } else {
         frameEl.classList.remove('chroma-themed-frame');
         if (frameBgImg) frameBgImg.style.display = 'none';
@@ -457,8 +465,14 @@ export class GameScene extends Phaser.Scene {
           if (getComputedStyle(child).position === 'static') {
             child.style.position = 'relative';
           }
+          const isInteractiveDialogue =
+            child.classList?.contains('dialogue-frame') ||
+            child.querySelector?.('.dialogue-controls, #dialogue-text');
           if (!child.style.zIndex) {
-            child.style.zIndex = '2';
+            child.style.zIndex = isInteractiveDialogue ? '25' : '2';
+          }
+          if (isInteractiveDialogue) {
+            child.style.pointerEvents = 'auto';
           }
         }
       });
@@ -471,6 +485,7 @@ export class GameScene extends Phaser.Scene {
     const restorePortrait = () => {
       portraitWrap.style.opacity = '0';
       applyDialogueTheme(null);
+      this.syncTouchControlsVisibility?.();
     };
 
     const originalSay = this.ui.say.bind(this.ui);
@@ -490,10 +505,19 @@ export class GameScene extends Phaser.Scene {
         } else {
           portraitWrap.style.opacity = '0';
         }
+        this.syncTouchControlsVisibility?.();
       });
 
       return result;
     };
+
+    const originalHide = this.ui.hideDialogue?.bind(this.ui);
+    if (originalHide) {
+      this.ui.hideDialogue = () => {
+        restorePortrait();
+        return originalHide();
+      };
+    }
   }
 
   setupTouchControls() {
@@ -514,7 +538,7 @@ export class GameScene extends Phaser.Scene {
           position: fixed;
           inset: 0;
           pointer-events: none;
-          z-index: 1200;
+          z-index: 900;
           display: none;
           user-select: none;
           -webkit-user-select: none;
@@ -620,6 +644,20 @@ export class GameScene extends Phaser.Scene {
             font-size: 13px;
           }
         }
+        @media (orientation: landscape) and (max-height: 520px) {
+          .chroma-dpad {
+            left: 14px;
+            bottom: 12px;
+            transform: scale(0.82);
+            transform-origin: bottom left;
+          }
+          .chroma-action-pad {
+            right: 14px;
+            bottom: 12px;
+            transform: scale(0.86);
+            transform-origin: bottom right;
+          }
+        }
       `;
       document.head.appendChild(style);
     }
@@ -667,22 +705,9 @@ export class GameScene extends Phaser.Scene {
 
     this.syncTouchControlsVisibility();
     window.addEventListener('resize', this.syncTouchControlsVisibility);
-    window.addEventListener('orientationchange', () =>
-      setTimeout(this.syncTouchControlsVisibility, 150)
-    );
-
-    const origSay = this.ui?.say?.bind(this.ui);
-    if (origSay && !this.ui._touchSayHooked) {
-      this.ui._touchSayHooked = true;
-      this.ui.say = (speaker, lines, onDone) => {
-        const res = origSay(speaker, lines, () => {
-          this.syncTouchControlsVisibility();
-          if (typeof onDone === 'function') onDone();
-        });
-        this.syncTouchControlsVisibility();
-        return res;
-      };
-    }
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => this.syncTouchControlsVisibility?.(), 150);
+    });
 
     const triggerJustDown = (keyObj) => {
       if (!keyObj) return;
@@ -1030,8 +1055,9 @@ export class GameScene extends Phaser.Scene {
     ];
 
     for (const [x, y] of grassClumps) {
-      if (this.isOnMainPathOrPond(x, y) || this.isNearAnyHouse(x, y, 72, 95, 65))
+      if (this.isOnMainPathOrPond(x, y) || this.isNearAnyHouse(x, y, 72, 95, 65)) {
         continue;
+      }
       g.fillStyle(0x5da85c, 0.55);
       g.fillRect(x - 7, y + 1, 16, 3);
       g.fillStyle(0x3f7d47, 0.95);
@@ -1052,8 +1078,9 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < 210; i++) {
       const x = ((i * 193) % 2130) + 35;
       const y = ((i * 127) % 1530) + 35;
-      if (this.isOnMainPathOrPond(x, y) || this.isNearAnyHouse(x, y, 70, 95, 65))
+      if (this.isOnMainPathOrPond(x, y) || this.isNearAnyHouse(x, y, 70, 95, 65)) {
         continue;
+      }
 
       const petal = petalColors[i % petalColors.length];
       const center = centerColors[i % centerColors.length];
@@ -1466,8 +1493,14 @@ export class GameScene extends Phaser.Scene {
   update(time, delta) {
     try {
       this.syncTouchControlsVisibility?.();
-      const dialogueHidden = !this.ui?.dialogue || this.ui.dialogue.classList.contains('hidden');
-      if (dialogueHidden && !this.battle?.active && this.player?.update && this.keys) {
+      const dialogueHidden =
+        !this.ui?.dialogue || this.ui.dialogue.classList.contains('hidden');
+      if (
+        dialogueHidden &&
+        !this.battle?.active &&
+        this.player?.update &&
+        this.keys
+      ) {
         this.player.update(this.keys);
         if (this.player?.sprite && this.slime) {
           this.physics.overlap(this.player.sprite, this.slime, () => {
