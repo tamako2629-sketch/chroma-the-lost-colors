@@ -77,7 +77,11 @@ export class GameScene extends Phaser.Scene {
       if (hudEl) hudEl.style.display = '';
 
       const saved = this.saveSystem.load() || {};
-      this.selectedCharacter = saved.character || null;
+      this.selectedCharacter =
+        saved.character ||
+        (saved.playerGender
+          ? { id: saved.playerGender, gender: saved.playerGender }
+          : null);
 
       if (saved.stats && typeof saved.stats === 'object') {
         this.stats = { ...this.stats, ...saved.stats };
@@ -1594,6 +1598,7 @@ export class GameScene extends Phaser.Scene {
   saveGame() {
     this.saveSystem.save({
       character: this.selectedCharacter,
+      playerGender: this.selectedCharacter?.gender || 'male',
       stats: this.stats,
       quests: {
         talkedToElder: this.quests?.talkedToElder || false,
