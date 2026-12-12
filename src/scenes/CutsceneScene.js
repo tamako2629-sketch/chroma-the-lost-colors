@@ -53,7 +53,8 @@ export class CutsceneScene extends Phaser.Scene {
     super('CutsceneScene');
     this.currentIndex = 0;
     this.hesitateCount = 0;
-    this.nextSceneKey = 'CharacterSelectScene';
+    this.nextSceneKey = 'CharacterSelect';
+    this.overlay = null;
   }
 
   init(data) {
@@ -421,13 +422,14 @@ export class CutsceneScene extends Phaser.Scene {
     this.cleanup();
     const candidateScenes = [
       this.nextSceneKey,
+      'CharacterSelect',
       'CharacterSelectScene',
       'CharacterScene',
       'SelectScene',
       'World',
     ];
     const target = candidateScenes.find((key) => this.scene.manager.keys[key]);
-    this.scene.start(target || 'World');
+    this.scene.start(target || 'CharacterSelect');
   }
 
   cleanup() {
@@ -435,5 +437,6 @@ export class CutsceneScene extends Phaser.Scene {
     if (el) el.remove();
     const st = document.getElementById('chroma-intro-cutscene-style');
     if (st) st.remove();
+    this.overlay = null;
   }
 }
