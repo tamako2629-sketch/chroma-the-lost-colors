@@ -7,23 +7,19 @@ function normalizeDriveImageUrl(url) {
     clean.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
     clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
   if (match && match[1]) {
-    // =s0 บังคับให้ Google Drive ส่งไฟล์ภาพความละเอียดต้นฉบับเต็มไม่ย่อขนาด
     return `https://lh3.googleusercontent.com/d/${match[1]}=s0`;
   }
   return clean;
 }
 
-// พื้นหลังหน้าเลือกตัวละคร
 const CHAR_SELECT_BG_URL = normalizeDriveImageUrl(
   'https://drive.google.com/file/d/1vt9nLzkFMNNpLAaXoFwjbj2V-uJdrdW1/view?usp=sharing'
 );
 
-// ภาพกรอบคริสตัลปีกนางฟ้า (ซ้าย = เพศชาย, ขวา = เพศหญิง)
 const CHAR_FRAME_SHEET_URL = normalizeDriveImageUrl(
   'https://drive.google.com/file/d/1KWYg-29_QRLj-WEck80164Ds_r-o4Wla/view?usp=sharing'
 );
 
-// ภาพตัวละครชาย / หญิง
 const CHAR_MALE_IMAGE_URL = normalizeDriveImageUrl(
   'https://drive.google.com/file/d/1vGLRzBMPNKIPtPhgdL1s-OHmSG1qHyY8/view?usp=sharing'
 );
@@ -96,10 +92,30 @@ export class CharacterSelectScene extends Phaser.Scene {
         this.load.image(`char_portrait_${c.id}`, c.imageUrl);
       }
     });
+  }
 
-    this.load.on('loaderror', (file) => {
-      console.warn('โหลดรูปภาพหน้าเลือกตัวละครไม่สำเร็จ:', file.key, file.url);
-    });
+  setHudVisibility(visible) {
+    const hudEl = document.querySelector('.hud');
+    if (hudEl) {
+      hudEl.style.display = visible ? '' : 'none';
+    }
+
+    const exitBtn = document.getElementById('fullscreen-exit');
+    if (exitBtn) {
+      if (!visible) {
+        exitBtn.style.left = 'auto';
+        exitBtn.style.right = '18px';
+        exitBtn.style.top = '14px';
+        exitBtn.style.transform = 'none';
+        exitBtn.style.zIndex = '999';
+      } else {
+        exitBtn.style.left = '';
+        exitBtn.style.right = '';
+        exitBtn.style.top = '';
+        exitBtn.style.transform = '';
+        exitBtn.style.zIndex = '';
+      }
+    }
   }
 
   createCrispText(x, y, text, style = {}) {
@@ -131,16 +147,16 @@ export class CharacterSelectScene extends Phaser.Scene {
       const rawCanvas = document.createElement('canvas');
       rawCanvas.width = width;
       rawCanvas.height = fullH;
-      const rCtx = rawCanvas.getContext('2d');
+      const rCtx = rawCanvas.getContext('2d', { willReadFrequently: true });
       rCtx.imageSmoothingEnabled = true;
       rCtx.imageSmoothingQuality = 'high';
       rCtx.drawImage(srcImg, startX, 0, width, fullH, 0, 0, width, fullH);
 
       const imgData = rCtx.getImageData(0, 0, width, fullH).data;
-      let minX = width,
-        minY = fullH,
-        maxX = 0,
-        maxY = 0;
+      let minX = width;
+      let minY = fullH;
+      let maxX = 0;
+      let maxY = 0;
       let found = false;
 
       for (let y = 0; y < fullH; y += 2) {
@@ -308,18 +324,7 @@ export class CharacterSelectScene extends Phaser.Scene {
   }
 
   create() {
-    // ซ่อน HUD ด้านซ้ายไม่ให้โผล่มาทับหน้าเลือกตัวละคร
-    const hudEl = document.querySelector('.hud');
-    if (hudEl) hudEl.style.display = 'none';
-
-    // จัดตำแหน่งปุ่มออกจากเต็มจอ (X) ให้ไปอยู่มุมขวาบน ไม่บังหัวข้อกลางจอ
-    const exitBtn = document.getElementById('fullscreen-exit');
-    if (exitBtn) {
-      exitBtn.style.left = 'auto';
-      exitBtn.style.right = '18px';
-      exitBtn.style.top = '14px';
-      exitBtn.style.transform = 'none';
-    }
+    this.setHudVisibility(false);
 
     const { width, height } = this.scale;
     const hasCrystalFrames = this.prepareFrameTextures();
@@ -327,7 +332,7 @@ export class CharacterSelectScene extends Phaser.Scene {
     if (CHAR_SELECT_BG_URL && this.textures.exists('char_select_bg_ext')) {
       const bgImg = this.add.image(width / 2, height / 2, 'char_select_bg_ext');
       this.fitImageToBox(bgImg, width, height, 'cover');
-      this.add.rectangle(width / 2, height / 2, width, height, 0x100922, 0.24);
+      this.add.rectangle(width / 2, height / 2, width, height, 0x100922, 0.2);
     } else {
       this.add.rectangle(width / 2, height / 2, width, height, 0x1c1230, 1);
     }
@@ -591,6 +596,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       });
 
       this.time.delayedCall(250, () => {
+        this.setHudVisibility(true);
         this.scene.start('World');
       });
     });
