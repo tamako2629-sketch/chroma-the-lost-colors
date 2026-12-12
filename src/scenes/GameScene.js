@@ -29,14 +29,9 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     this.load.setCORS('anonymous');
-    this.load.image('tx_grass', '/TX Tileset Grass.png');
-    this.load.image('tx_stone', '/TX Tileset Stone Ground.png');
-    this.load.image('tx_plant_shadow', '/TX Plant with Shadow.png');
-    this.load.image('tx_struct', '/TX Struct.png');
     this.load.image('tx_woods_16', '/free_pixel_16_woods.png');
-    this.load.image('tx_props_shadow', '/TX Props with Shadow.png');
 
-    if (ELDER_SPRITE_URL) {
+    if (ELDER_SPRITE_URL && !this.textures.exists('npc_elder_external')) {
       this.load.image('npc_elder_external', ELDER_SPRITE_URL);
     }
 
@@ -55,17 +50,11 @@ export class GameScene extends Phaser.Scene {
     try {
       this.cameras.main.setBackgroundColor('#88d482');
       this.cameras.main.setRoundPixels(true);
-      this.cameras.main.setZoom(1.22);
+      // ใช้ zoom = 1 เพื่อให้พิกเซลและเส้นขอบตรงลงตัว ไม่แตกจากสเกลทศนิยม
+      this.cameras.main.setZoom(1);
+      this.cameras.main.fadeIn(160, 0, 0, 0);
 
-      [
-        'tx_grass',
-        'tx_stone',
-        'tx_plant_shadow',
-        'tx_struct',
-        'tx_woods_16',
-        'tx_props_shadow',
-        'npc_elder_external',
-      ].forEach((k) => {
+      ['tx_woods_16', 'npc_elder_external'].forEach((k) => {
         if (this.textures.exists(k)) {
           this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
         }
@@ -92,19 +81,19 @@ export class GameScene extends Phaser.Scene {
         Object.assign(this.quests, saved.quests);
       }
 
-      const startX = this.sanitizeCoord(saved.x, 480, 60, 2140);
-      const startY = this.sanitizeCoord(saved.y, 330, 60, 1540);
+      const startX = Math.round(this.sanitizeCoord(saved.x, 480, 60, 2140));
+      const startY = Math.round(this.sanitizeCoord(saved.y, 330, 60, 1540));
 
       this.player = new PlayerSystem(this, startX, startY, this.selectedCharacter);
       if (this.player?.sprite) {
-        this.player.sprite.setPipeline?.('TextureTintPipeline');
         if (this.player.sprite.texture) {
           this.player.sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
         }
         if (this.obstacles) {
           this.physics.add.collider(this.player.sprite, this.obstacles);
         }
-        this.cameras.main.startFollow(this.player.sprite, true, 0.08, 0.08);
+        // ตามตัวละครลื่นขึ้น ลดอาการลากภาพตอนขยับ
+        this.cameras.main.startFollow(this.player.sprite, true, 0.16, 0.16);
       }
 
       this.cameras.main.setBounds(0, 0, 2200, 1600);
@@ -130,7 +119,9 @@ export class GameScene extends Phaser.Scene {
       this.nearby = null;
       this.interactCooldown = 0;
 
-      this.add
+      const dpr = Math.max(window.devicePixelRatio || 1, 2);
+
+      const titleTxt = this.add
         .text(28, 22, '✦ หมู่บ้านแห่งการจุติ', {
           fontFamily: 'Prompt',
           fontSize: '18px',
@@ -140,8 +131,9 @@ export class GameScene extends Phaser.Scene {
         })
         .setScrollFactor(0)
         .setDepth(50);
+      titleTxt.setResolution?.(dpr);
 
-      this.add
+      const subTxt = this.add
         .text(28, 52, 'สำรวจหมู่บ้านและตามหาผู้เฒ่า', {
           fontFamily: 'Prompt',
           fontSize: '11px',
@@ -151,13 +143,14 @@ export class GameScene extends Phaser.Scene {
         })
         .setScrollFactor(0)
         .setDepth(50);
+      subTxt.setResolution?.(dpr);
 
       this.refreshHUD();
       this.updateQuest();
 
       this.introSeen = Boolean(saved.introSeen);
       if (!this.introSeen && this.ui?.say) {
-        this.time.delayedCall(500, () => {
+        this.time.delayedCall(180, () => {
           if (!this.scene?.isActive('World')) return;
           this.ui.say(
             'เสียงแห่งคริสตัล',
@@ -182,10 +175,6 @@ export class GameScene extends Phaser.Scene {
           }
         });
       }
-
-      this.time.delayedCall(120, () => {
-        this.scale.refresh();
-      });
     } catch (err) {
       console.error('เกิดข้อผิดพลาดใน GameScene.create():', err);
       const { width, height } = this.scale;
@@ -366,6 +355,7 @@ export class GameScene extends Phaser.Scene {
     [ELDER_PORTRAIT_URL, ELDER_FRAME_URL].forEach((url) => {
       if (url) {
         const img = new Image();
+        img.decoding = 'async';
         img.src = url;
       }
     });
@@ -395,7 +385,7 @@ export class GameScene extends Phaser.Scene {
       overflow: 'hidden',
       pointerEvents: 'none',
       opacity: '0',
-      transition: 'opacity 0.2s ease',
+      transition: 'opacity 0.16s ease',
       zIndex: '1',
       backgroundColor: '#1b1429',
     });
@@ -974,7 +964,7 @@ export class GameScene extends Phaser.Scene {
         this.add
           .image(x, y + 16, treeKey)
           .setOrigin(0.5, 0.88)
-          .setScale(0.46)
+          .setScale(0.5)
           .setDepth(7);
       } else {
         const g = this.add.graphics().setDepth(7);
@@ -1303,7 +1293,7 @@ export class GameScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    this.add
+    const elderLabel = this.add
       .text(790, 472, '✦ ผู้เฒ่าแห่งแสง ✦', {
         fontFamily: 'Prompt',
         fontSize: '12px',
@@ -1313,6 +1303,7 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(9);
+    elderLabel.setResolution?.(Math.max(window.devicePixelRatio || 1, 2));
 
     this.slime = this.add
       .ellipse(1120, 550, 32, 25, 0x86d68c)
@@ -1321,7 +1312,7 @@ export class GameScene extends Phaser.Scene {
     this.add.circle(1112, 547, 3, 0x3f6650).setDepth(9);
     this.add.circle(1126, 547, 3, 0x3f6650).setDepth(9);
     this.physics.add.existing(this.slime, true);
-    this.add
+    const slimeLabel = this.add
       .text(1120, 520, 'Slime', {
         fontFamily: 'Prompt',
         fontSize: '10px',
@@ -1331,6 +1322,7 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(9);
+    slimeLabel.setResolution?.(Math.max(window.devicePixelRatio || 1, 2));
 
     this.obstacles = this.physics.add.staticGroup();
     const obstacleBoxes = [

@@ -1,5 +1,5 @@
 export function createConfig(GameScene) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5);
 
   return {
     type: Phaser.AUTO,
@@ -7,15 +7,15 @@ export function createConfig(GameScene) {
     width: 1280,
     height: 720,
     resolution: dpr,
-    backgroundColor: '#182033',
+    backgroundColor: '#140c29',
     pixelArt: false,
     antialias: true,
-    antialiasGL: true,
-    roundPixels: false,
+    antialiasGL: false,
+    roundPixels: true,
     render: {
       antialias: true,
       pixelArt: false,
-      roundPixels: false,
+      roundPixels: true,
       powerPreference: 'high-performance',
     },
     physics: {

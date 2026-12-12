@@ -13,25 +13,35 @@ function normalizeDriveImageUrl(url) {
 }
 
 const CHAR_SELECT_BG_URL = normalizeDriveImageUrl(
-  'https://drive.google.com/file/d/1vt9nLzkFMNNpLAaXoFwjbj2V-uJdrdW1/view?usp=sharing'
+  'https://drive.google.com/file/d/1McGg19fLXFg8qSiyBmo1_FRRq25S7-hg/view?usp=drive_link'
 );
 
-const CHAR_FRAME_SHEET_URL = normalizeDriveImageUrl(
-  'https://drive.google.com/file/d/1KWYg-29_QRLj-WEck80164Ds_r-o4Wla/view?usp=sharing'
+const CHAR_FRAME_URL = normalizeDriveImageUrl(
+  'https://drive.google.com/file/d/1kui437PvBubmuceq8XtqHahJp-q00FuW/view?usp=drive_link'
 );
 
 const CHAR_MALE_IMAGE_URL = normalizeDriveImageUrl(
-  'https://drive.google.com/file/d/1vGLRzBMPNKIPtPhgdL1s-OHmSG1qHyY8/view?usp=sharing'
+  'https://drive.google.com/file/d/1UibbM53XBD_lA84Fjtn7Ocldx8FUV4LC/view?usp=drive_link'
 );
+
 const CHAR_FEMALE_IMAGE_URL = normalizeDriveImageUrl(
-  'https://drive.google.com/file/d/1NUd1toJ65xCZI8wEM-dE7Z-i0FRLmGdK/view?usp=sharing'
+  'https://drive.google.com/file/d/1mN2zJEqN_fOew_aCIgw1bafBqj5KCzwe/view?usp=sharing'
 );
+
+const GENERATED_TEXTURE_KEYS = [
+  'char_select_bg_crisp',
+  'frame_ui_male_split',
+  'frame_ui_female_split',
+  'char_oval_crisp_lumina',
+  'char_oval_crisp_solis',
+];
 
 export class CharacterSelectScene extends Phaser.Scene {
   constructor() {
     super('CharacterSelect');
     this.saveSystem = new SaveSystem();
     this.sparkleTimer = null;
+    this.cardRefs = [];
   }
 
   init() {
@@ -76,20 +86,22 @@ export class CharacterSelectScene extends Phaser.Scene {
       },
     ];
     this.selectedId = this.characters[0].id;
+    this.cardRefs = [];
   }
 
   preload() {
     this.load.setCORS('anonymous');
 
-    if (CHAR_SELECT_BG_URL) {
+    if (CHAR_SELECT_BG_URL && !this.textures.exists('char_select_bg_ext')) {
       this.load.image('char_select_bg_ext', CHAR_SELECT_BG_URL);
     }
-    if (CHAR_FRAME_SHEET_URL) {
-      this.load.image('char_frame_sheet_ext', CHAR_FRAME_SHEET_URL);
+    if (CHAR_FRAME_URL && !this.textures.exists('char_frame_single_ext')) {
+      this.load.image('char_frame_single_ext', CHAR_FRAME_URL);
     }
     this.characters.forEach((c) => {
-      if (c.imageUrl) {
-        this.load.image(`char_portrait_${c.id}`, c.imageUrl);
+      const key = `char_portrait_${c.id}`;
+      if (c.imageUrl && !this.textures.exists(key)) {
+        this.load.image(key, c.imageUrl);
       }
     });
   }
@@ -119,7 +131,7 @@ export class CharacterSelectScene extends Phaser.Scene {
   }
 
   createCrispText(x, y, text, style = {}) {
-    const dpr = Math.max(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
     const txt = this.add.text(x, y, text, {
       fontFamily: "'Prompt', sans-serif",
       ...style,
@@ -132,89 +144,129 @@ export class CharacterSelectScene extends Phaser.Scene {
     return txt;
   }
 
-  prepareFrameTextures() {
-    if (!this.textures.exists('char_frame_sheet_ext')) return false;
-    const srcImg = this.textures.get('char_frame_sheet_ext').getSourceImage();
+  drawSmoothToCanvas(source, targetW, targetH, srcRect = null) {
+    const w = Math.max(1, Math.round(targetW));
+    const h = Math.max(1, Math.round(targetH));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    if (srcRect) {
+      ctx.drawImage(source, srcRect.x, srcRect.y, srcRect.w, srcRect.h, 0, 0, w, h);
+    } else {
+      ctx.drawImage(source, 0, 0, w, h);
+    }
+    return canvas;
+  }
+
+  createCrispOvalPortrait(srcKey, outKey, ovalW, ovalH, supersample = 1.25) {
+    if (!this.textures.exists(srcKey)) return false;
+    const srcImg = this.textures.get(srcKey).getSourceImage();
     if (!srcImg || !srcImg.width || !srcImg.height) return false;
 
-    const halfW = Math.floor(srcImg.width / 2);
+    if (this.textures.exists(outKey)) {
+      this.textures.remove(outKey);
+    }
+
+    const cw = Math.round(ovalW * supersample);
+    const ch = Math.round(ovalH * supersample);
+    const scale = Math.max(cw / srcImg.width, ch / srcImg.height);
+    const drawW = Math.round(srcImg.width * scale);
+    const drawH = Math.round(srcImg.height * scale);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cw / 2, ch / 2, cw / 2 - 1, ch / 2 - 1, 0, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+
+    const offsetX = Math.round((cw - drawW) / 2);
+    const offsetY = Math.round((ch - drawH) * 0.18);
+    ctx.drawImage(srcImg, offsetX, offsetY, drawW, drawH);
+    ctx.restore();
+
+    const tex = this.textures.addCanvas(outKey, canvas);
+    if (tex) {
+      tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+    return true;
+  }
+
+  prepareSplitCrystalFrames(targetBoxW, targetBoxH, supersample = 1.25) {
+    if (!this.textures.exists('char_frame_single_ext')) return false;
+    const srcImg = this.textures.get('char_frame_single_ext').getSourceImage();
+    if (!srcImg || !srcImg.width || !srcImg.height) return false;
+
+    const isDualSheet = srcImg.width > srcImg.height * 1.35;
+    const halfW = isDualSheet ? Math.floor(srcImg.width / 2) : srcImg.width;
     const fullH = srcImg.height;
 
-    const extractHalf = (texKey, startX, width) => {
-      if (this.textures.exists(texKey)) {
-        this.textures.remove(texKey);
-      }
-      const rawCanvas = document.createElement('canvas');
-      rawCanvas.width = width;
-      rawCanvas.height = fullH;
-      const rCtx = rawCanvas.getContext('2d', { willReadFrequently: true });
-      rCtx.imageSmoothingEnabled = true;
-      rCtx.imageSmoothingQuality = 'high';
-      rCtx.drawImage(srcImg, startX, 0, width, fullH, 0, 0, width, fullH);
-
-      const imgData = rCtx.getImageData(0, 0, width, fullH).data;
-      let minX = width;
-      let minY = fullH;
-      let maxX = 0;
-      let maxY = 0;
-      let found = false;
-
-      for (let y = 0; y < fullH; y += 2) {
-        for (let x = 0; x < width; x += 2) {
-          const alpha = imgData[(y * width + x) * 4 + 3];
-          if (alpha > 8) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-            found = true;
-          }
-        }
+    const buildHalf = (outKey, startX, width) => {
+      if (this.textures.exists(outKey)) {
+        this.textures.remove(outKey);
       }
 
-      if (!found) {
-        minX = 0;
-        minY = 0;
-        maxX = width - 1;
-        maxY = fullH - 1;
-      }
+      const fitScale = Math.min(
+        (targetBoxW * supersample) / width,
+        (targetBoxH * supersample) / fullH
+      );
+      const outW = Math.max(1, Math.round(width * fitScale));
+      const outH = Math.max(1, Math.round(fullH * fitScale));
 
-      const cropW = Math.max(1, maxX - minX + 1);
-      const cropH = Math.max(1, maxY - minY + 1);
-      const trimmedCanvas = document.createElement('canvas');
-      trimmedCanvas.width = cropW;
-      trimmedCanvas.height = cropH;
-      const tCtx = trimmedCanvas.getContext('2d');
-      tCtx.imageSmoothingEnabled = true;
-      tCtx.imageSmoothingQuality = 'high';
-      tCtx.drawImage(rawCanvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+      const crispCanvas = this.drawSmoothToCanvas(srcImg, outW, outH, {
+        x: startX,
+        y: 0,
+        w: width,
+        h: fullH,
+      });
 
-      const tex = this.textures.addCanvas(texKey, trimmedCanvas);
+      const tex = this.textures.addCanvas(outKey, crispCanvas);
       if (tex) {
         tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
       }
     };
 
-    extractHalf('frame_ui_male_crisp', 0, halfW);
-    extractHalf('frame_ui_female_crisp', halfW, srcImg.width - halfW);
+    buildHalf('frame_ui_male_split', 0, halfW);
+    buildHalf(
+      'frame_ui_female_split',
+      isDualSheet ? halfW : 0,
+      isDualSheet ? srcImg.width - halfW : halfW
+    );
     return true;
   }
 
-  fitImageToBox(img, boxW, boxH, mode = 'cover') {
-    const tex = this.textures.get(img.texture.key);
+  prepareCrispBackground(width, height, supersample = 1.25) {
+    if (!this.textures.exists('char_select_bg_ext')) return false;
+    const srcImg = this.textures.get('char_select_bg_ext').getSourceImage();
+    if (!srcImg || !srcImg.width || !srcImg.height) return false;
+
+    const outKey = 'char_select_bg_crisp';
+    if (this.textures.exists(outKey)) {
+      this.textures.remove(outKey);
+    }
+
+    const targetW = Math.round(width * supersample);
+    const targetH = Math.round(height * supersample);
+    const scale = Math.max(targetW / srcImg.width, targetH / srcImg.height);
+    const drawW = Math.round(srcImg.width * scale);
+    const drawH = Math.round(srcImg.height * scale);
+
+    const bgCanvas = this.drawSmoothToCanvas(srcImg, drawW, drawH);
+    const tex = this.textures.addCanvas(outKey, bgCanvas);
     if (tex) {
       tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
-    const src = tex?.getSourceImage?.();
-    if (!src || !src.width || !src.height) {
-      img.setDisplaySize(boxW, boxH);
-      return;
-    }
-    const scaleX = boxW / src.width;
-    const scaleY = boxH / src.height;
-    const scale =
-      mode === 'contain' ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
-    img.setScale(scale);
+    return true;
   }
 
   createCrystalButton(x, y, btnW, btnH, labelText) {
@@ -300,6 +352,7 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     zone.on('pointerover', () => {
       drawBtn(true);
+      this.tweens.killTweensOf([g, label]);
       this.tweens.add({
         targets: [g, label],
         scaleX: 1.04,
@@ -307,11 +360,12 @@ export class CharacterSelectScene extends Phaser.Scene {
         duration: 120,
         ease: 'Power2',
       });
-      this.spawnSparkles(x, y, btnW * 0.45, 18, 0xfff3b0, 6);
+      this.spawnSparkles(x, y, btnW * 0.4, 14, 0xfff3b0, 3);
     });
 
     zone.on('pointerout', () => {
       drawBtn(false);
+      this.tweens.killTweensOf([g, label]);
       this.tweens.add({
         targets: [g, label],
         scaleX: 1,
@@ -324,15 +378,29 @@ export class CharacterSelectScene extends Phaser.Scene {
   }
 
   create() {
+    this.events.once('shutdown', this.cleanup, this);
+    this.events.once('destroy', this.cleanup, this);
     this.setHudVisibility(false);
 
     const { width, height } = this.scale;
-    const hasCrystalFrames = this.prepareFrameTextures();
+    const supersample = 1.25;
+    const displayScale = 1 / supersample;
+    const frameTargetW = 330;
+    const frameTargetH = 355;
+    const ovalW = 166;
+    const ovalH = 232;
 
-    if (CHAR_SELECT_BG_URL && this.textures.exists('char_select_bg_ext')) {
-      const bgImg = this.add.image(width / 2, height / 2, 'char_select_bg_ext');
-      this.fitImageToBox(bgImg, width, height, 'cover');
-      this.add.rectangle(width / 2, height / 2, width, height, 0x100922, 0.2);
+    const hasCrispBg = this.prepareCrispBackground(width, height, supersample);
+    const hasCrystalFrames = this.prepareSplitCrystalFrames(
+      frameTargetW,
+      frameTargetH,
+      supersample
+    );
+
+    if (hasCrispBg && this.textures.exists('char_select_bg_crisp')) {
+      const bgImg = this.add.image(width / 2, height / 2, 'char_select_bg_crisp');
+      bgImg.setScale(displayScale);
+      this.add.rectangle(width / 2, height / 2, width, height, 0x100922, 0.16);
     } else {
       this.add.rectangle(width / 2, height / 2, width, height, 0x1c1230, 1);
     }
@@ -371,13 +439,8 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     this.cardRefs = [];
     const frameCenterY = height * 0.455;
-    const spreadX = Math.min(285, width * 0.225);
-    const frameTargetW = 365;
-    const frameTargetH = 365;
-
-    const ovalW = 158;
-    const ovalH = 216;
-    const ovalOffsetY = -5;
+    const spreadX = Math.min(290, width * 0.228);
+    const ovalOffsetY = -2;
 
     this.characters.forEach((char, idx) => {
       const cx = width / 2 + (idx === 0 ? -spreadX : spreadX);
@@ -385,24 +448,27 @@ export class CharacterSelectScene extends Phaser.Scene {
       const ovalY = cy + ovalOffsetY;
 
       const auraGlow = this.add
-        .ellipse(cx, cy, ovalW + 70, ovalH + 70, char.glowHex, 0.15)
+        .ellipse(cx, cy, ovalW + 76, ovalH + 76, char.glowHex, 0.16)
         .setDepth(1);
 
       const innerBack = this.add
-        .ellipse(cx, ovalY, ovalW, ovalH, 0x150d2b, 0.82)
+        .ellipse(cx, ovalY, ovalW, ovalH, 0x150d2b, 0.92)
         .setDepth(2);
 
-      const maskGfx = this.make.graphics({ x: 0, y: 0, add: false });
-      maskGfx.fillStyle(0xffffff, 1);
-      maskGfx.fillEllipse(cx, ovalY, ovalW - 4, ovalH - 4);
-      const ovalMask = maskGfx.createGeometryMask();
-
       let portraitVisual;
-      const portraitKey = `char_portrait_${char.id}`;
-      if (char.imageUrl && this.textures.exists(portraitKey)) {
-        portraitVisual = this.add.image(cx, ovalY + 4, portraitKey).setDepth(3);
-        this.fitImageToBox(portraitVisual, ovalW - 4, ovalH - 4, 'cover');
-        portraitVisual.setMask(ovalMask);
+      const srcPortraitKey = `char_portrait_${char.id}`;
+      const crispOvalKey = `char_oval_crisp_${char.id}`;
+      const hasOval = this.createCrispOvalPortrait(
+        srcPortraitKey,
+        crispOvalKey,
+        ovalW - 4,
+        ovalH - 4,
+        supersample
+      );
+
+      if (hasOval && this.textures.exists(crispOvalKey)) {
+        portraitVisual = this.add.image(cx, ovalY, crispOvalKey).setDepth(3);
+        portraitVisual.setScale(displayScale);
       } else {
         portraitVisual = this.createCrispText(
           cx,
@@ -421,12 +487,12 @@ export class CharacterSelectScene extends Phaser.Scene {
 
       const frameKey =
         char.gender === 'male'
-          ? 'frame_ui_male_crisp'
-          : 'frame_ui_female_crisp';
+          ? 'frame_ui_male_split'
+          : 'frame_ui_female_split';
       let frameVisual;
       if (hasCrystalFrames && this.textures.exists(frameKey)) {
         frameVisual = this.add.image(cx, cy, frameKey).setDepth(4);
-        this.fitImageToBox(frameVisual, frameTargetW, frameTargetH, 'contain');
+        frameVisual.setScale(displayScale);
       } else {
         frameVisual = this.add
           .ellipse(cx, ovalY, ovalW + 12, ovalH + 12)
@@ -434,7 +500,7 @@ export class CharacterSelectScene extends Phaser.Scene {
           .setDepth(4);
       }
 
-      const badgeY = ovalY + ovalH / 2 - 14;
+      const badgeY = ovalY + ovalH / 2 - 12;
       const badgeDiamond = this.add
         .rectangle(cx, badgeY, 34, 34, 0x1a1036, 0.96)
         .setAngle(45)
@@ -451,7 +517,7 @@ export class CharacterSelectScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(6);
 
-      const infoY = cy + frameTargetH * 0.455;
+      const infoY = cy + frameTargetH * 0.48;
       const infoPlate = this.add
         .rectangle(cx, infoY + 18, 286, 66, 0x130a26, 0.88)
         .setStrokeStyle(2, char.accentHex, 0.85)
@@ -504,16 +570,18 @@ export class CharacterSelectScene extends Phaser.Scene {
         statText,
       ];
 
+      animTargets.forEach((obj) => {
+        obj.setData('baseScaleX', obj.scaleX);
+        obj.setData('baseScaleY', obj.scaleY);
+      });
+
       hitZone.on('pointerover', () => {
         if (this.selectedId === char.id) return;
 
         animTargets.forEach((obj) => {
-          const baseX = obj.getData('baseScaleX') ?? obj.scaleX;
-          const baseY = obj.getData('baseScaleY') ?? obj.scaleY;
-          if (obj.getData('baseScaleX') === undefined) {
-            obj.setData('baseScaleX', baseX);
-            obj.setData('baseScaleY', baseY);
-          }
+          const baseX = obj.getData('baseScaleX');
+          const baseY = obj.getData('baseScaleY');
+          this.tweens.killTweensOf(obj);
           this.tweens.add({
             targets: obj,
             scaleX: baseX * 1.03,
@@ -526,13 +594,13 @@ export class CharacterSelectScene extends Phaser.Scene {
         this.tweens.killTweensOf(auraGlow);
         this.tweens.add({
           targets: auraGlow,
-          fillAlpha: { from: 0.18, to: 0.38 },
-          duration: 420,
+          fillAlpha: { from: 0.18, to: 0.36 },
+          duration: 480,
           yoyo: true,
           repeat: -1,
         });
 
-        this.spawnSparkles(cx, ovalY, 90, 110, char.sparkleHex, 6);
+        this.spawnSparkles(cx, ovalY, 85, 100, char.sparkleHex, 3);
       });
 
       hitZone.on('pointerout', () => {
@@ -573,7 +641,7 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     confirmBtn.zone.on('pointerdown', () => {
       const chosen = this.characters.find((c) => c.id === this.selectedId);
-      this.spawnSparkles(width / 2, btnY, 140, 24, 0xfff099, 18);
+      this.spawnSparkles(width / 2, btnY, 120, 20, 0xfff099, 8);
 
       this.saveSystem.save({
         character: chosen,
@@ -595,7 +663,7 @@ export class CharacterSelectScene extends Phaser.Scene {
         storyBranch: chosen.gender,
       });
 
-      this.time.delayedCall(250, () => {
+      this.time.delayedCall(200, () => {
         this.setHudVisibility(true);
         this.scene.start('World');
       });
@@ -632,12 +700,9 @@ export class CharacterSelectScene extends Phaser.Scene {
 
       const targetScale = active ? 1.05 : 0.97;
       ref.animTargets.forEach((obj) => {
-        const baseX = obj.getData('baseScaleX') ?? obj.scaleX;
-        const baseY = obj.getData('baseScaleY') ?? obj.scaleY;
-        if (obj.getData('baseScaleX') === undefined) {
-          obj.setData('baseScaleX', baseX);
-          obj.setData('baseScaleY', baseY);
-        }
+        const baseX = obj.getData('baseScaleX');
+        const baseY = obj.getData('baseScaleY');
+        this.tweens.killTweensOf(obj);
         this.tweens.add({
           targets: obj,
           scaleX: baseX * targetScale,
@@ -650,29 +715,29 @@ export class CharacterSelectScene extends Phaser.Scene {
       if (active) {
         ref.auraGlow.setFillStyle(
           ref.char.glowHex,
-          playTwinkleBurst ? 0.45 : 0.26
+          playTwinkleBurst ? 0.42 : 0.25
         );
         if (playTwinkleBurst) {
           this.tweens.add({
             targets: ref.auraGlow,
-            fillAlpha: 0.26,
-            duration: 320,
+            fillAlpha: 0.25,
+            duration: 300,
             ease: 'Quad.easeOut',
           });
-          this.spawnSparkles(ref.cx, ref.ovalY, 95, 115, 0xfff099, 14);
+          this.spawnSparkles(ref.cx, ref.ovalY, 90, 105, 0xfff099, 6);
         }
 
         this.sparkleTimer = this.time.addEvent({
-          delay: 520,
+          delay: 1100,
           loop: true,
           callback: () => {
             this.spawnSparkles(
               ref.cx,
               ref.ovalY,
-              90,
-              110,
+              85,
+              100,
               ref.char.sparkleHex,
-              3
+              2
             );
           },
         });
@@ -686,18 +751,41 @@ export class CharacterSelectScene extends Phaser.Scene {
     for (let i = 0; i < count; i++) {
       const sx = centerX + Phaser.Math.Between(-spreadX, spreadX);
       const sy = centerY + Phaser.Math.Between(-spreadY, spreadY);
-      const star = this.add.star(sx, sy, 4, 2, 8, color, 1).setDepth(20);
+      const star = this.add.star(sx, sy, 4, 2, 7, color, 1).setDepth(20);
 
       this.tweens.add({
         targets: star,
-        scale: { from: 0.2, to: 1.25 },
+        scale: { from: 0.25, to: 1.15 },
         alpha: { from: 1, to: 0 },
-        angle: Phaser.Math.Between(-75, 75),
-        y: sy - Phaser.Math.Between(12, 34),
-        duration: Phaser.Math.Between(420, 720),
+        angle: Phaser.Math.Between(-60, 60),
+        y: sy - Phaser.Math.Between(10, 28),
+        duration: Phaser.Math.Between(420, 650),
         ease: 'Power2',
-        onComplete: () => star.destroy(),
+        onComplete: () => {
+          if (star && star.active) star.destroy();
+        },
       });
     }
+  }
+
+  cleanup() {
+    if (this.sparkleTimer) {
+      this.sparkleTimer.remove(false);
+      this.sparkleTimer = null;
+    }
+
+    if (this.tweens) {
+      this.tweens.killAll();
+    }
+
+    if (this.textures) {
+      GENERATED_TEXTURE_KEYS.forEach((key) => {
+        if (this.textures.exists(key)) {
+          this.textures.remove(key);
+        }
+      });
+    }
+
+    this.cardRefs = [];
   }
 }
