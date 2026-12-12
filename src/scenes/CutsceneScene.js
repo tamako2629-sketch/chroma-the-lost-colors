@@ -45,8 +45,8 @@ export const SUMMON_NPC_CONFIG = {
     'คิกๆ ต่อให้เธออยากพักอีกนิด แต่โชคชะตาก็เลือกเธอแล้วล่ะ! มาเถอะผู้กอบกู้ กด "พร้อมจุติแล้ว!" แล้วเริ่มออกเดินทางกันเถอะ!',
   ],
   layout: {
-    speakerOffsetX: -0.18,
-    speakerOffsetY: -0.29,
+    speakerOffsetX: -0.22,
+    speakerOffsetY: -0.36,
     textOffsetX: -0.35,
     textOffsetY: -0.10,
     textWidthRatio: 0.70,
@@ -102,14 +102,16 @@ function extractDriveId(url) {
   return match ? match[1] : null;
 }
 
-function getCandidateUrls(url) {
+// สร้างลิงก์สำรองหลายรูปแบบให้เลือกโหลดจนกว่าจะสำเร็จ
+function getCandidateUrls(url, maxWidth = 1600) {
   if (!url) return [];
   const id = extractDriveId(url);
   if (!id) return [url];
   return [
+    `https://lh3.googleusercontent.com/d/${id}=w${maxWidth}`,
     `https://lh3.googleusercontent.com/d/${id}=s0`,
-    `https://drive.google.com/thumbnail?id=${id}&sz=w2000`,
     `https://drive.google.com/uc?export=view&id=${id}`,
+    `https://drive.google.com/thumbnail?id=${id}&sz=w${maxWidth}`,
   ];
 }
 
@@ -133,6 +135,9 @@ export class CutsceneScene extends Phaser.Scene {
     this.nextSceneKey = 'CharacterSelect';
     this.mode = 'story';
     this.loadingKeys = new Set();
+    this.activeStoryBgKey = null;
+    this.activeSummonBgKey = null;
+    this.isTransitioning = false;
   }
 
   init(data) {
@@ -144,41 +149,21 @@ export class CutsceneScene extends Phaser.Scene {
     this.summonChoiceReady = false;
     this.hesitateCount = 0;
     this.mode = 'story';
+    this.activeStoryBgKey = null;
+    this.activeSummonBgKey = null;
+    this.isTransitioning = false;
   }
 
   preload() {
     this.load.setCORS('anonymous');
 
-    INTRO_CUTSCENES.forEach((slide, idx) => {
-      const key = `intro_sheet_${idx + 1}`;
-      const urls = getCandidateUrls(slide.imageUrl);
-      if (urls[0] && !this.textures.exists(key)) {
-        this.load.image(key, urls[0]);
+    const firstSlide = INTRO_CUTSCENES[0];
+    if (firstSlide) {
+      const urls = getCandidateUrls(firstSlide.imageUrl, 1600);
+      if (urls[0] && !this.textures.exists('intro_sheet_1')) {
+        this.load.image('intro_sheet_1', urls[0]);
       }
-    });
-
-    const singleAssets = [
-      ['cutscene_summon_portrait', SUMMON_NPC_CONFIG.portraitUrl],
-      ['cutscene_summon_question_bg', SUMMON_NPC_CONFIG.questionImageUrl],
-      ['cutscene_summon_frame', SUMMON_NPC_CONFIG.frameUrl],
-      ['cutscene_choice_btn', SUMMON_NPC_CONFIG.choiceButtonUrl],
-    ];
-
-    singleAssets.forEach(([key, url]) => {
-      const urls = getCandidateUrls(url);
-      if (urls[0] && !this.textures.exists(key)) {
-        this.load.image(key, urls[0]);
-      }
-    });
-
-    (SUMMON_NPC_CONFIG.introLines || []).forEach((item, idx) => {
-      const { imageUrl } = normalizeIntroLine(item);
-      const urls = getCandidateUrls(imageUrl);
-      const key = `summon_line_bg_${idx + 1}`;
-      if (urls[0] && !this.textures.exists(key)) {
-        this.load.image(key, urls[0]);
-      }
-    });
+    }
   }
 
   create() {
@@ -186,9 +171,11 @@ export class CutsceneScene extends Phaser.Scene {
     if (hudEl) hudEl.style.display = 'none';
 
     this.cameras.main.setBackgroundColor('#161026');
+    this.cameras.main.fadeIn(350, 22, 16, 38);
+
     this.buildSceneUI();
-    this.renderStorySlide(0);
-    this.ensureAllTexturesLoaded();
+    this.renderStorySlide(0, true);
+    this.startProgressiveBackgroundPreload();
 
     this.scale.on('resize', () => {
       if (this.scene.isActive('CutsceneScene')) {
@@ -205,98 +192,269 @@ export class CutsceneScene extends Phaser.Scene {
     );
   }
 
-  ensureAllTexturesLoaded() {
-    INTRO_CUTSCENES.forEach((slide, idx) => {
-      const key = `intro_sheet_${idx + 1}`;
-      if (!this.isTextureReady(key)) {
-        this.loadTextureWithFallback(key, getCandidateUrls(slide.imageUrl), () => {
-          if (this.mode === 'story' && this.currentIndex === idx) {
-            this.applyStoryBackground(idx);
-          }
-        });
-      }
-    });
-
-    const assetJobs = [
-      ['cutscene_summon_portrait', SUMMON_NPC_CONFIG.portraitUrl, () => this.applySummonBackground()],
-      ['cutscene_summon_question_bg', SUMMON_NPC_CONFIG.questionImageUrl, () => this.applySummonBackground()],
-      ['cutscene_summon_frame', SUMMON_NPC_CONFIG.frameUrl, () => this.rebuildKeepState()],
-      ['cutscene_choice_btn', SUMMON_NPC_CONFIG.choiceButtonUrl, () => this.rebuildKeepState()],
-    ];
-
-    assetJobs.forEach(([key, url, onReady]) => {
-      if (!url || this.isTextureReady(key)) return;
-      this.loadTextureWithFallback(key, getCandidateUrls(url), () => {
-        if (this.mode === 'elder') {
-          onReady();
-        }
-      });
-    });
+  // จัดลำดับคิวใหม่: โหลดภาพของฟลอเทียน่า + กรอบ + ปุ่ม ก่อน แล้วค่อยตามด้วยบทนำ 2-6
+  startProgressiveBackgroundPreload() {
+    const queue = [];
 
     (SUMMON_NPC_CONFIG.introLines || []).forEach((item, idx) => {
       const { imageUrl } = normalizeIntroLine(item);
       if (!imageUrl) return;
       const key = `summon_line_bg_${idx + 1}`;
       if (!this.isTextureReady(key)) {
-        this.loadTextureWithFallback(key, getCandidateUrls(imageUrl), () => {
-          if (this.mode === 'elder' && !this.summonChoiceReady && this.summonLineIndex === idx) {
-            this.applySummonBackground();
-          }
+        queue.push({
+          key,
+          urls: getCandidateUrls(imageUrl, 1600),
+          onReady: () => {
+            if (this.mode === 'elder' && !this.summonChoiceReady && this.summonLineIndex === idx) {
+              this.applySummonBackground(false);
+            }
+          },
         });
       }
     });
+
+    if (SUMMON_NPC_CONFIG.questionImageUrl && !this.isTextureReady('cutscene_summon_question_bg')) {
+      queue.push({
+        key: 'cutscene_summon_question_bg',
+        urls: getCandidateUrls(SUMMON_NPC_CONFIG.questionImageUrl, 1600),
+        onReady: () => {
+          if (this.mode === 'elder' && this.summonChoiceReady) {
+            this.applySummonBackground(false);
+          }
+        },
+      });
+    }
+
+    if (SUMMON_NPC_CONFIG.portraitUrl && !this.isTextureReady('cutscene_summon_portrait')) {
+      queue.push({
+        key: 'cutscene_summon_portrait',
+        urls: getCandidateUrls(SUMMON_NPC_CONFIG.portraitUrl, 1600),
+        onReady: () => {
+          if (this.mode === 'elder') {
+            this.applySummonBackground(false);
+          }
+        },
+      });
+    }
+
+    if (!this.isTextureReady('cutscene_summon_frame')) {
+      queue.push({
+        key: 'cutscene_summon_frame',
+        urls: getCandidateUrls(SUMMON_NPC_CONFIG.frameUrl, 1200),
+        onReady: () => {
+          if (this.mode === 'elder') this.rebuildKeepState();
+        },
+      });
+    }
+
+    if (!this.isTextureReady('cutscene_choice_btn')) {
+      queue.push({
+        key: 'cutscene_choice_btn',
+        urls: getCandidateUrls(SUMMON_NPC_CONFIG.choiceButtonUrl, 512),
+        onReady: () => {
+          if (this.mode === 'elder') this.rebuildKeepState();
+        },
+      });
+    }
+
+    INTRO_CUTSCENES.forEach((slide, idx) => {
+      const key = `intro_sheet_${idx + 1}`;
+      if (!this.isTextureReady(key)) {
+        queue.push({
+          key,
+          urls: getCandidateUrls(slide.imageUrl, 1600),
+          onReady: () => {
+            if (this.mode === 'story' && this.currentIndex === idx) {
+              this.applyStoryBackground(idx, false);
+            }
+          },
+        });
+      }
+    });
+
+    let cursor = 0;
+    const concurrency = 2;
+    const pumpNext = () => {
+      if (!this.scene || !this.scene.isActive('CutsceneScene') || cursor >= queue.length) {
+        return;
+      }
+      const job = queue[cursor++];
+      this.loadTextureWithFallback(
+        job.key,
+        job.urls,
+        () => {
+          if (typeof job.onReady === 'function') job.onReady();
+          pumpNext();
+        },
+        pumpNext
+      );
+    };
+
+    for (let i = 0; i < concurrency; i += 1) {
+      pumpNext();
+    }
   }
 
-  loadTextureWithFallback(key, urls, onReady) {
-    if (!urls || urls.length === 0 || this.isTextureReady(key) || this.loadingKeys.has(key)) {
+  // โหลดภาพพร้อม fallback หลาย URL และลองโหมดไม่บังคับ CORS หากจำเป็น
+  loadTextureWithFallback(key, urls, onReady, onFailAll) {
+    if (!urls || urls.length === 0 || this.isTextureReady(key)) {
+      if (typeof onReady === 'function') onReady();
       return;
     }
+    if (this.loadingKeys.has(key)) return;
     this.loadingKeys.add(key);
 
     let attempt = 0;
-    const tryNext = () => {
+    const tryNext = (useCors = true) => {
       if (attempt >= urls.length || !this.scene || !this.scene.isActive('CutsceneScene')) {
         this.loadingKeys.delete(key);
+        if (typeof onFailAll === 'function') onFailAll();
         return;
       }
 
       const img = new Image();
-      img.crossOrigin = 'anonymous';
+      if (useCors) {
+        img.crossOrigin = 'anonymous';
+      }
       img.onload = () => {
         this.loadingKeys.delete(key);
         if (this.textures && !this.isTextureReady(key)) {
           this.textures.addImage(key, img);
         }
-        if (typeof onReady === 'function') {
-          onReady();
-        }
+        if (typeof onReady === 'function') onReady();
       };
       img.onerror = () => {
-        attempt += 1;
-        tryNext();
+        if (useCors) {
+          // ลองโหลด URL เดิมแบบไม่ตั้ง crossOrigin เผื่อเซิร์ฟเวอร์ตอบกลับ Header CORS ขาดบางจังหวะ
+          tryNext(false);
+        } else {
+          attempt += 1;
+          tryNext(true);
+        }
       };
       img.src = urls[attempt];
     };
 
-    tryNext();
+    tryNext(true);
   }
 
   rebuildKeepState() {
     const prevMode = this.mode;
     const prevIdx = this.currentIndex;
+    this.activeStoryBgKey = null;
+    this.activeSummonBgKey = null;
     this.children.removeAll(true);
     this.buildSceneUI();
     if (prevMode === 'elder') {
-      this.showElderPrompt(true);
+      this.showElderPrompt(true, true);
     } else {
-      this.renderStorySlide(prevIdx);
+      this.renderStorySlide(prevIdx, true);
     }
   }
 
+  getCoverScale(obj, width, height) {
+    if (!obj || !obj.width || !obj.height) return 1;
+    return Math.max(width / obj.width, height / obj.height);
+  }
+
   fitCover(obj, width, height) {
-    if (!obj || !obj.width || !obj.height) return;
-    const scale = Math.max(width / obj.width, height / obj.height);
+    if (!obj || !obj.width || !obj.height) return 1;
+    const scale = this.getCoverScale(obj, width, height);
     obj.setPosition(width / 2, height / 2).setScale(scale);
+    return scale;
+  }
+
+  crossfadeBackground(frontImg, backImg, texKey, immediate = false) {
+    if (!frontImg || !backImg) return;
+    const { width, height } = this.scale;
+
+    if (!this.isTextureReady(texKey)) {
+      frontImg.setVisible(false);
+      backImg.setVisible(false);
+      return;
+    }
+
+    this.tweens.killTweensOf([frontImg, backImg]);
+
+    if (immediate || !frontImg.visible) {
+      backImg.setVisible(false);
+      frontImg.setTexture(texKey).setAlpha(1).setVisible(true);
+      const baseScale = this.fitCover(frontImg, width, height);
+      this.tweens.add({
+        targets: frontImg,
+        scaleX: baseScale * 1.035,
+        scaleY: baseScale * 1.035,
+        duration: 7500,
+        ease: 'Sine.easeOut',
+      });
+      return;
+    }
+
+    backImg
+      .setTexture(frontImg.texture.key)
+      .setPosition(frontImg.x, frontImg.y)
+      .setScale(frontImg.scaleX, frontImg.scaleY)
+      .setAlpha(1)
+      .setVisible(true);
+
+    frontImg.setTexture(texKey).setAlpha(0).setVisible(true);
+    const targetScale = this.fitCover(frontImg, width, height);
+
+    this.tweens.add({
+      targets: frontImg,
+      alpha: 1,
+      duration: 420,
+      ease: 'Cubic.easeOut',
+      onComplete: () => {
+        backImg.setVisible(false);
+      },
+    });
+
+    this.tweens.add({
+      targets: frontImg,
+      scaleX: targetScale * 1.035,
+      scaleY: targetScale * 1.035,
+      duration: 7500,
+      ease: 'Sine.easeOut',
+    });
+  }
+
+  spawnClickSparkles(x, y) {
+    const colors = [0xfde68a, 0xf9a8d4, 0xc4b5fd, 0xffffff];
+    for (let i = 0; i < 10; i += 1) {
+      const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+      const dist = 24 + Math.random() * 34;
+      const size = 2.5 + Math.random() * 2.5;
+      const color = colors[i % colors.length];
+
+      const dot = this.add.circle(x, y, size, color, 1).setDepth(100);
+
+      this.tweens.add({
+        targets: dot,
+        x: x + Math.cos(angle) * dist,
+        y: y + Math.sin(angle) * dist - 8,
+        alpha: 0,
+        scale: 0.2,
+        duration: 380 + Math.random() * 140,
+        ease: 'Cubic.easeOut',
+        onComplete: () => dot.destroy(),
+      });
+    }
+  }
+
+  animateDialogueText(textObj) {
+    if (!textObj) return;
+    this.tweens.killTweensOf(textObj);
+    const targetY = textObj.getData('baseY') ?? textObj.y;
+    textObj.setData('baseY', targetY);
+    textObj.setAlpha(0.15).setY(targetY + 6);
+    this.tweens.add({
+      targets: textObj,
+      alpha: 1,
+      y: targetY,
+      duration: 260,
+      ease: 'Cubic.easeOut',
+    });
   }
 
   makeText(x, y, text, style = {}) {
@@ -324,80 +482,147 @@ export class CutsceneScene extends Phaser.Scene {
     return current.text || SUMMON_NPC_CONFIG.questionText;
   }
 
-  applySummonBackground() {
-    if (!this.summonBgImage) return;
-    const { width, height } = this.scale;
+  // เลือกภาพฉากหลังฟลอเทียน่า + เร่งโหลดทันทีหากยังไม่เสร็จ + มีภาพสำรองไม่ให้หน้าจอดำ
+  applySummonBackground(immediate = false) {
+    if (!this.summonBgImage || !this.summonBgBackImage) return;
     const lines = SUMMON_NPC_CONFIG.introLines || [];
     const current = normalizeIntroLine(lines[this.summonLineIndex]);
     const lineKey = `summon_line_bg_${this.summonLineIndex + 1}`;
 
-    if (this.summonChoiceReady && this.isTextureReady('cutscene_summon_question_bg')) {
-      this.summonBgImage.setTexture('cutscene_summon_question_bg').setVisible(true);
-      this.fitCover(this.summonBgImage, width, height);
-      return;
+    let desiredKey = null;
+    let desiredUrl = null;
+
+    if (this.summonChoiceReady) {
+      desiredKey = 'cutscene_summon_question_bg';
+      desiredUrl = SUMMON_NPC_CONFIG.questionImageUrl || SUMMON_NPC_CONFIG.portraitUrl;
+    } else if (current.imageUrl) {
+      desiredKey = lineKey;
+      desiredUrl = current.imageUrl;
+    } else if (SUMMON_NPC_CONFIG.portraitUrl) {
+      desiredKey = 'cutscene_summon_portrait';
+      desiredUrl = SUMMON_NPC_CONFIG.portraitUrl;
     }
 
-    if (!this.summonChoiceReady && current.imageUrl && this.isTextureReady(lineKey)) {
-      this.summonBgImage.setTexture(lineKey).setVisible(true);
-      this.fitCover(this.summonBgImage, width, height);
-      return;
+    if (desiredKey && desiredUrl && !this.isTextureReady(desiredKey)) {
+      this.loadTextureWithFallback(desiredKey, getCandidateUrls(desiredUrl, 1600), () => {
+        if (this.mode === 'elder') {
+          this.applySummonBackground(false);
+        }
+      });
     }
 
+    // เลือกภาพพร้อมใช้ที่ดีที่สุด (ภาพตรงบทก่อน -> ภาพพอร์ตเทรตฟลอเทียน่า -> ภาพบทนำสุดท้ายเป็น fallback ชั่วคราว)
+    let fallbackKey = null;
     if (this.isTextureReady('cutscene_summon_portrait')) {
-      this.summonBgImage.setTexture('cutscene_summon_portrait').setVisible(true);
-      this.fitCover(this.summonBgImage, width, height);
+      fallbackKey = 'cutscene_summon_portrait';
+    } else if (this.isTextureReady('intro_sheet_6')) {
+      fallbackKey = 'intro_sheet_6';
+    }
+
+    const targetKey =
+      desiredKey && this.isTextureReady(desiredKey) ? desiredKey : fallbackKey;
+
+    if (!targetKey) {
+      this.summonBgImage.setVisible(false);
+      this.summonBgBackImage.setVisible(false);
       return;
     }
 
-    this.summonBgImage.setVisible(false);
+    if (this.activeSummonBgKey === targetKey && !immediate && this.summonBgImage.visible) {
+      return;
+    }
+    this.activeSummonBgKey = targetKey;
+    this.crossfadeBackground(this.summonBgImage, this.summonBgBackImage, targetKey, immediate);
   }
 
-  syncSummonStepState() {
+  syncSummonStepState(immediate = false) {
     const showChoices = this.summonChoiceReady;
     this.nextLineGroup?.setVisible(!showChoices);
     this.choiceGroup?.setVisible(showChoices);
-    this.applySummonBackground();
+    this.applySummonBackground(immediate);
+
     if (this.elderDialogueText) {
       this.elderDialogueText.setText(this.getCurrentSummonLine());
+      if (!immediate) {
+        this.animateDialogueText(this.elderDialogueText);
+      }
     }
   }
 
-  createStyledChoiceButton(x, y, w, h, label, isPrimary, onClick) {
-    const elements = [];
+  createAnimatedButton(x, y, w, h, label, isPrimary, onClick) {
+    const btnContainer = this.add.container(x, y);
 
     if (this.isTextureReady('cutscene_choice_btn')) {
       const btnImg = this.add
-        .image(x, y, 'cutscene_choice_btn')
-        .setDisplaySize(w, h)
-        .setInteractive({ useHandCursor: true });
-
+        .image(0, 0, 'cutscene_choice_btn')
+        .setDisplaySize(w, h);
       if (!isPrimary) {
-        btnImg.setTint(0xf3e8ff).setAlpha(0.92);
+        btnImg.setTint(0xf3e8ff).setAlpha(0.94);
       }
-
-      btnImg.on('pointerover', () => btnImg.setScale(btnImg.scaleX * 1.04, btnImg.scaleY * 1.04));
-      btnImg.on('pointerout', () => btnImg.setDisplaySize(w, h));
-      btnImg.on('pointerdown', onClick);
-      elements.push(btnImg);
+      btnContainer.add(btnImg);
     } else {
       const bg = this.add
-        .rectangle(x, y, w, h, isPrimary ? 0x6d28d9 : 0xfff8eb, 0.96)
-        .setStrokeStyle(1.5, isPrimary ? 0xfde68a : 0x7c3aed, 0.95)
-        .setInteractive({ useHandCursor: true });
-      bg.on('pointerdown', onClick);
-      elements.push(bg);
+        .rectangle(0, 0, w, h, isPrimary ? 0x6d28d9 : 0xfff8eb, 0.96)
+        .setStrokeStyle(1.5, isPrimary ? 0xfde68a : 0x7c3aed, 0.95);
+      btnContainer.add(bg);
     }
 
-    const txt = this.makeText(x, y, label, {
+    const txt = this.makeText(0, 0, label, {
       fontSize: isPrimary ? '14px' : '13px',
       fontStyle: '700',
       color: isPrimary ? '#fff9eb' : '#3b2559',
       stroke: isPrimary ? '#2c1452' : '#fffaf2',
       strokeThickness: 3,
     }).setOrigin(0.5);
-    elements.push(txt);
+    btnContainer.add(txt);
 
-    return elements;
+    btnContainer.setSize(w, h);
+    btnContainer.setInteractive(
+      new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h),
+      Phaser.Geom.Rectangle.Contains
+    );
+    if (btnContainer.input) {
+      btnContainer.input.cursor = 'pointer';
+    }
+
+    btnContainer.on('pointerover', () => {
+      this.tweens.add({
+        targets: btnContainer,
+        scaleX: 1.05,
+        scaleY: 1.05,
+        duration: 120,
+        ease: 'Back.easeOut',
+      });
+    });
+
+    btnContainer.on('pointerout', () => {
+      this.tweens.add({
+        targets: btnContainer,
+        scaleX: 1,
+        scaleY: 1,
+        duration: 120,
+        ease: 'Sine.easeOut',
+      });
+    });
+
+    btnContainer.on('pointerdown', () => {
+      if (this.isTransitioning) return;
+      this.spawnClickSparkles(x, y);
+
+      this.tweens.add({
+        targets: btnContainer,
+        scaleX: 0.92,
+        scaleY: 0.92,
+        duration: 75,
+        yoyo: true,
+        ease: 'Quad.easeOut',
+        onComplete: () => {
+          onClick();
+        },
+      });
+    });
+
+    return btnContainer;
   }
 
   buildSceneUI() {
@@ -410,8 +635,9 @@ export class CutsceneScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.storyContainer.add(storyFallbackBg);
 
+    this.storyBgBackImage = this.add.image(width / 2, height / 2, '__MISSING').setVisible(false);
     this.storyBgImage = this.add.image(width / 2, height / 2, '__MISSING').setVisible(false);
-    this.storyContainer.add(this.storyBgImage);
+    this.storyContainer.add([this.storyBgBackImage, this.storyBgImage]);
 
     const badgeW = 140;
     const badgeH = 34;
@@ -458,32 +684,75 @@ export class CutsceneScene extends Phaser.Scene {
         lineSpacing: 5,
       }
     ).setOrigin(0, 0);
+    this.storyText.setData('baseY', boxY - boxH / 2 + 40);
     this.storyContainer.add(this.storyText);
 
-    const nextW = 136;
+    const nextW = 148;
     const nextH = 38;
     const nextX = boxX + boxW / 2 - nextW / 2 - 16;
     const nextY = boxY + boxH / 2 - nextH / 2 - 12;
 
+    const storyNextBtnContainer = this.add.container(nextX, nextY);
     const nextBg = this.add
-      .rectangle(nextX, nextY, nextW, nextH, 0x6d28d9, 0.96)
-      .setStrokeStyle(1.5, 0xfde68a, 0.95)
-      .setInteractive({ useHandCursor: true });
-    this.nextBtnLabel = this.makeText(nextX, nextY, 'ถัดไป ▶', {
+      .rectangle(0, 0, nextW, nextH, 0x6d28d9, 0.96)
+      .setStrokeStyle(1.5, 0xfde68a, 0.95);
+    this.nextBtnLabel = this.makeText(0, 0, 'ถัดไป ▶', {
       fontSize: '15px',
       fontStyle: '700',
       color: '#ffffff',
     }).setOrigin(0.5);
+    storyNextBtnContainer.add([nextBg, this.nextBtnLabel]);
+    storyNextBtnContainer.setSize(nextW, nextH);
+    storyNextBtnContainer.setInteractive(
+      new Phaser.Geom.Rectangle(-nextW / 2, -nextH / 2, nextW, nextH),
+      Phaser.Geom.Rectangle.Contains
+    );
+    if (storyNextBtnContainer.input) {
+      storyNextBtnContainer.input.cursor = 'pointer';
+    }
 
-    nextBg.on('pointerdown', () => {
-      if (this.currentIndex < INTRO_CUTSCENES.length - 1) {
-        this.renderStorySlide(this.currentIndex + 1);
-      } else {
-        this.showElderPrompt(false);
-      }
+    storyNextBtnContainer.on('pointerover', () => {
+      this.tweens.add({
+        targets: storyNextBtnContainer,
+        scaleX: 1.05,
+        scaleY: 1.05,
+        duration: 120,
+        ease: 'Back.easeOut',
+      });
     });
 
-    this.storyContainer.add([nextBg, this.nextBtnLabel]);
+    storyNextBtnContainer.on('pointerout', () => {
+      this.tweens.add({
+        targets: storyNextBtnContainer,
+        scaleX: 1,
+        scaleY: 1,
+        duration: 120,
+        ease: 'Sine.easeOut',
+      });
+    });
+
+    storyNextBtnContainer.on('pointerdown', () => {
+      if (this.isTransitioning) return;
+      this.spawnClickSparkles(nextX, nextY);
+
+      this.tweens.add({
+        targets: storyNextBtnContainer,
+        scaleX: 0.92,
+        scaleY: 0.92,
+        duration: 75,
+        yoyo: true,
+        ease: 'Quad.easeOut',
+        onComplete: () => {
+          if (this.currentIndex < INTRO_CUTSCENES.length - 1) {
+            this.renderStorySlide(this.currentIndex + 1, false);
+          } else {
+            this.transitionToGoddessScene();
+          }
+        },
+      });
+    });
+
+    this.storyContainer.add(storyNextBtnContainer);
 
     this.elderContainer = this.add.container(0, 0).setDepth(20).setVisible(false);
 
@@ -492,8 +761,9 @@ export class CutsceneScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.elderContainer.add(elderFallback);
 
+    this.summonBgBackImage = this.add.image(width / 2, height / 2, '__MISSING').setVisible(false);
     this.summonBgImage = this.add.image(width / 2, height / 2, '__MISSING').setVisible(false);
-    this.elderContainer.add(this.summonBgImage);
+    this.elderContainer.add([this.summonBgBackImage, this.summonBgImage]);
 
     const dlgW = Math.min(width - 32, 980);
     const dlgH = Math.max(162, Math.min(height * 0.37, 245));
@@ -528,9 +798,10 @@ export class CutsceneScene extends Phaser.Scene {
     ).setOrigin(0.5);
     this.elderContainer.add(speakerTag);
 
+    const dialogueBaseY = dlgY + dlgH * L.textOffsetY;
     this.elderDialogueText = this.makeText(
       dlgX + dlgW * L.textOffsetX,
-      dlgY + dlgH * L.textOffsetY,
+      dialogueBaseY,
       this.getCurrentSummonLine(),
       {
         fontSize: `${Math.max(13, Math.min(17.5, Math.round(width * 0.0165)))}px`,
@@ -542,6 +813,7 @@ export class CutsceneScene extends Phaser.Scene {
         lineSpacing: 3,
       }
     ).setOrigin(0, 0);
+    this.elderDialogueText.setData('baseY', dialogueBaseY);
     this.elderContainer.add(this.elderDialogueText);
 
     const choiceY = dlgY + dlgH * L.choiceOffsetY;
@@ -551,7 +823,7 @@ export class CutsceneScene extends Phaser.Scene {
     const summonNextH = 40;
     const summonNextX = dlgX + dlgW * L.choiceOffsetX - summonNextW / 2;
 
-    const nextEls = this.createStyledChoiceButton(
+    this.nextLineGroup = this.createAnimatedButton(
       summonNextX,
       choiceY,
       summonNextW,
@@ -562,16 +834,14 @@ export class CutsceneScene extends Phaser.Scene {
         const totalLines = (SUMMON_NPC_CONFIG.introLines || []).length;
         if (this.summonLineIndex < totalLines - 1) {
           this.summonLineIndex += 1;
-          this.syncSummonStepState();
+          this.syncSummonStepState(false);
         } else {
           this.summonChoiceReady = true;
           this.hesitateCount = 0;
-          this.syncSummonStepState();
+          this.syncSummonStepState(false);
         }
       }
     );
-
-    this.nextLineGroup = this.add.container(0, 0, nextEls);
     this.elderContainer.add(this.nextLineGroup);
 
     const readyW = 148;
@@ -581,7 +851,7 @@ export class CutsceneScene extends Phaser.Scene {
     const hesitateX = readyX - readyW / 2 - gap - hesitateW / 2;
 
     const replies = SUMMON_NPC_CONFIG.hesitateReplies;
-    const hesitateEls = this.createStyledChoiceButton(
+    const hesitateBtn = this.createAnimatedButton(
       hesitateX,
       choiceY,
       hesitateW,
@@ -593,11 +863,12 @@ export class CutsceneScene extends Phaser.Scene {
         this.hesitateCount += 1;
         if (this.elderDialogueText) {
           this.elderDialogueText.setText(reply);
+          this.animateDialogueText(this.elderDialogueText);
         }
       }
     );
 
-    const readyEls = this.createStyledChoiceButton(
+    const readyBtn = this.createAnimatedButton(
       readyX,
       choiceY,
       readyW,
@@ -609,49 +880,98 @@ export class CutsceneScene extends Phaser.Scene {
       }
     );
 
-    this.choiceGroup = this.add.container(0, 0, [...hesitateEls, ...readyEls]);
+    this.choiceGroup = this.add.container(0, 0, [hesitateBtn, readyBtn]);
     this.elderContainer.add(this.choiceGroup);
 
-    this.syncSummonStepState();
+    this.syncSummonStepState(true);
   }
 
-  applyStoryBackground(index) {
+  applyStoryBackground(index, immediate = false) {
     const slide = INTRO_CUTSCENES[index];
     if (!slide || !this.storyBgImage) return;
 
-    const { width, height } = this.scale;
     const texKey = `intro_sheet_${index + 1}`;
 
     if (this.isTextureReady(texKey)) {
-      this.storyBgImage.setTexture(texKey).setVisible(true);
-      this.fitCover(this.storyBgImage, width, height);
+      if (this.activeStoryBgKey === texKey && !immediate && this.storyBgImage.visible) {
+        return;
+      }
+      this.activeStoryBgKey = texKey;
+      this.crossfadeBackground(this.storyBgImage, this.storyBgBackImage, texKey, immediate);
     } else {
-      this.storyBgImage.setVisible(false);
-      this.loadTextureWithFallback(texKey, getCandidateUrls(slide.imageUrl), () => {
+      this.loadTextureWithFallback(texKey, getCandidateUrls(slide.imageUrl, 1600), () => {
         if (this.mode === 'story' && this.currentIndex === index) {
-          this.applyStoryBackground(index);
+          this.applyStoryBackground(index, false);
         }
       });
     }
   }
 
-  renderStorySlide(index) {
+  renderStorySlide(index, immediate = false) {
     this.mode = 'story';
     this.currentIndex = index;
     const slide = INTRO_CUTSCENES[index];
     if (!slide) return;
 
-    this.applyStoryBackground(index);
+    this.applyStoryBackground(index, immediate);
     this.stepLabel.setText(`บทนำ ${index + 1} / ${INTRO_CUTSCENES.length}`);
     this.chapterLabel.setText(`✦ ${slide.title}`);
     this.storyText.setText(slide.text);
+    if (!immediate) {
+      this.animateDialogueText(this.storyText);
+    }
     this.nextBtnLabel.setText(
       index === INTRO_CUTSCENES.length - 1 ? 'เข้าสู่เสียงเพรียก ▶' : 'ถัดไป ▶'
     );
   }
 
-  showElderPrompt(keepProgress) {
+  transitionToGoddessScene() {
+    if (this.isTransitioning) return;
+    this.isTransitioning = true;
+
+    // เร่งโหลดภาพบทแรกของฟลอเทียน่าทันทีก่อนสลับฉาก
+    const firstLine = normalizeIntroLine((SUMMON_NPC_CONFIG.introLines || [])[0]);
+    if (firstLine.imageUrl && !this.isTextureReady('summon_line_bg_1')) {
+      this.loadTextureWithFallback(
+        'summon_line_bg_1',
+        getCandidateUrls(firstLine.imageUrl, 1600),
+        () => {
+          if (this.mode === 'elder' && !this.summonChoiceReady && this.summonLineIndex === 0) {
+            this.applySummonBackground(false);
+          }
+        }
+      );
+    }
+
+    const { width, height } = this.scale;
+    const veil = this.add
+      .rectangle(width / 2, height / 2, width, height, 0xf5e8ff, 0)
+      .setDepth(90);
+
+    this.tweens.add({
+      targets: veil,
+      alpha: 0.92,
+      duration: 300,
+      ease: 'Cubic.easeIn',
+      onComplete: () => {
+        this.showElderPrompt(false, true);
+        this.tweens.add({
+          targets: veil,
+          alpha: 0,
+          duration: 420,
+          ease: 'Cubic.easeOut',
+          onComplete: () => {
+            veil.destroy();
+            this.isTransitioning = false;
+          },
+        });
+      },
+    });
+  }
+
+  showElderPrompt(keepProgress, immediate = false) {
     this.mode = 'elder';
+    this.activeSummonBgKey = null;
     if (!keepProgress) {
       this.summonLineIndex = 0;
       this.summonChoiceReady = false;
@@ -659,17 +979,34 @@ export class CutsceneScene extends Phaser.Scene {
     }
     this.storyContainer?.setVisible(false);
     this.elderContainer?.setVisible(true);
-    this.syncSummonStepState();
+    this.syncSummonStepState(immediate);
   }
 
   goToCharacterSelect() {
+    if (this.isTransitioning) return;
+    this.isTransitioning = true;
+
     const candidates = [
       this.nextSceneKey,
       'CharacterSelect',
       'CharacterSelectScene',
       'World',
     ];
-    const target = candidates.find((key) => this.scene.manager.keys[key]);
-    this.scene.start(target || 'CharacterSelect');
+    const target = candidates.find((key) => this.scene.manager.keys[key]) || 'CharacterSelect';
+
+    const { width, height } = this.scale;
+    const flash = this.add
+      .rectangle(width / 2, height / 2, width, height, 0xfff8e7, 0)
+      .setDepth(95);
+
+    this.tweens.add({
+      targets: flash,
+      alpha: 1,
+      duration: 360,
+      ease: 'Cubic.easeIn',
+      onComplete: () => {
+        this.scene.start(target);
+      },
+    });
   }
 }
