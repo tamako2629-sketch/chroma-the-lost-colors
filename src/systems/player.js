@@ -1,7 +1,13 @@
 const WALK_SPRITE_MALE_URL =
-  'https://lh3.googleusercontent.com/d/1rl_2N3wZAY2FB7b_jsIAnb-S58ql8dF0';
+  'https://lh3.googleusercontent.com/d/1v_Ih752pXKxz-nK_mbi_TbXv9pxdft_N';
 const WALK_SPRITE_FEMALE_URL =
-  'https://lh3.googleusercontent.com/d/1RACljsHNogAie7qs6MeJTLat3_Zjd8dc';
+  'https://lh3.googleusercontent.com/d/1f9Nr3vuyEJDcov7_nMvSfBZVaTLsPeYX';
+
+// ตั้งค่าตาราง Sprite Sheet (3 คอลัมน์ x 4 แถว สำหรับเดิน 4 ทิศทาง)
+const SPRITE_GRID_CONFIG = {
+  male: { cols: 3, rows: 4 },
+  female: { cols: 3, rows: 4 },
+};
 
 export class PlayerSystem {
   constructor(scene, x, y, character = null) {
@@ -16,6 +22,7 @@ export class PlayerSystem {
     this.hasSpriteSheet = false;
     this.sheetCols = 1;
     this.sheetRows = 1;
+    this.totalFrames = 1;
     this.animFrameTimer = 0;
     this.animFrameIndex = 0;
 
@@ -45,7 +52,7 @@ export class PlayerSystem {
   }
 
   loadGenderWalkSprite() {
-    const texKey = `chroma_player_walk_${this.genderKey}`;
+    const texKey = `chroma_player_walk_${this.genderKey}_v3`;
     const url = this.isFemale ? WALK_SPRITE_FEMALE_URL : WALK_SPRITE_MALE_URL;
 
     if (this.scene.textures.exists(texKey)) {
@@ -69,6 +76,28 @@ export class PlayerSystem {
     img.src = url;
   }
 
+  resolveGridSize(w, h) {
+    const cfg = SPRITE_GRID_CONFIG[this.genderKey] || {};
+    if (cfg.cols && cfg.rows) {
+      return { cols: Math.max(1, cfg.cols), rows: Math.max(1, cfg.rows) };
+    }
+
+    const ratio = w / h;
+    if (Math.abs(ratio - 0.75) < 0.08 && w >= 72 && h >= 96) {
+      return { cols: 3, rows: 4 };
+    }
+    if (Math.abs(ratio - 1.0) < 0.08 && w >= 128 && h >= 128) {
+      return { cols: 4, rows: 4 };
+    }
+    if (ratio >= 2.2 && w > h) {
+      return { cols: 4, rows: 1 };
+    }
+    if (ratio <= 0.45 && h > w) {
+      return { cols: 1, rows: 4 };
+    }
+    return { cols: 1, rows: 1 };
+  }
+
   applyLoadedTexture(texKey) {
     const tex = this.scene.textures.get(texKey);
     const src = tex?.getSourceImage?.();
@@ -76,23 +105,13 @@ export class PlayerSystem {
 
     const w = src.width;
     const h = src.height;
-    const ratio = w / h;
+    const { cols, rows } = this.resolveGridSize(w, h);
 
-    let cols = 1;
-    let rows = 1;
-    if (Math.abs(ratio - 0.75) < 0.08 && w >= 72 && h >= 96) {
-      cols = 3;
-      rows = 4;
-    } else if (Math.abs(ratio - 1.0) < 0.08 && w >= 128 && h >= 128) {
-      cols = 4;
-      rows = 4;
-    }
-
-    if (cols > 1 && rows > 1) {
-      const sheetKey = `${texKey}_sheet_${cols}x${rows}`;
+    if (cols > 1 || rows > 1) {
+      const sheetKey = `${texKey}_grid_${cols}x${rows}`;
       if (!this.scene.textures.exists(sheetKey)) {
-        const frameW = Math.floor(w / cols);
-        const frameH = Math.floor(h / rows);
+        const frameW = Math.max(1, Math.floor(w / cols));
+        const frameH = Math.max(1, Math.floor(h / rows));
         const sheetTex = this.scene.textures.addSpriteSheet(sheetKey, src, {
           frameWidth: frameW,
           frameHeight: frameH,
@@ -102,17 +121,22 @@ export class PlayerSystem {
       this.hasSpriteSheet = true;
       this.sheetCols = cols;
       this.sheetRows = rows;
-      this.sprite.setTexture(sheetKey, 0);
+      this.totalFrames = cols * rows;
+      const idleCol = cols === 3 ? 1 : 0;
+      this.sprite.setTexture(sheetKey, idleCol);
       this.fitSpriteScale(Math.floor(w / cols), Math.floor(h / rows));
     } else {
       this.hasSpriteSheet = false;
+      this.sheetCols = 1;
+      this.sheetRows = 1;
+      this.totalFrames = 1;
       this.sprite.setTexture(texKey);
       this.fitSpriteScale(w, h);
     }
   }
 
   fitSpriteScale(frameW, frameH) {
-    const targetHeight = 44;
+    const targetHeight = 48;
     const scale = targetHeight / frameH;
     this.sprite.setScale(scale);
 
@@ -232,17 +256,29 @@ export class PlayerSystem {
         this.facing = vy < 0 ? 'up' : 'down';
       }
 
-      if (this.hasSpriteSheet) {
+      if (this.hasSpriteSheet && this.sheetRows > 1 && this.sheetCols > 1) {
         const dirRowMap = { down: 0, left: 1, right: 2, up: 3 };
         const row = dirRowMap[this.facing] ?? 0;
+        const walkSequence = this.sheetCols === 3 ? [0, 1, 2, 1] : [0, 1, 2, 3];
         this.animFrameTimer += 1;
         if (this.animFrameTimer >= 7) {
           this.animFrameTimer = 0;
-          this.animFrameIndex = (this.animFrameIndex + 1) % this.sheetCols;
+          this.animFrameIndex = (this.animFrameIndex + 1) % walkSequence.length;
         }
+        const col = walkSequence[this.animFrameIndex] % this.sheetCols;
         this.sprite.setFlipX(false);
         this.sprite.setAngle(0);
-        this.sprite.setFrame(row * this.sheetCols + this.animFrameIndex);
+        this.sprite.setFrame(row * this.sheetCols + col);
+      } else if (this.hasSpriteSheet && this.totalFrames > 1) {
+        this.animFrameTimer += 1;
+        if (this.animFrameTimer >= 7) {
+          this.animFrameTimer = 0;
+          this.animFrameIndex = (this.animFrameIndex + 1) % this.totalFrames;
+        }
+        this.sprite.setAngle(0);
+        this.sprite.setFrame(this.animFrameIndex);
+        if (this.facing === 'left') this.sprite.setFlipX(true);
+        else if (this.facing === 'right') this.sprite.setFlipX(false);
       } else {
         this.walkTime += 0.22;
         this.sprite.y += Math.sin(this.walkTime * 2) * 0.55;
@@ -255,11 +291,13 @@ export class PlayerSystem {
       this.animFrameTimer = 0;
       this.animFrameIndex = 0;
       this.sprite.setAngle(0);
-      if (this.hasSpriteSheet) {
+      if (this.hasSpriteSheet && this.sheetRows > 1 && this.sheetCols > 1) {
         const dirRowMap = { down: 0, left: 1, right: 2, up: 3 };
         const row = dirRowMap[this.facing] ?? 0;
         const idleCol = this.sheetCols === 3 ? 1 : 0;
         this.sprite.setFrame(row * this.sheetCols + idleCol);
+      } else if (this.hasSpriteSheet && this.totalFrames > 1) {
+        this.sprite.setFrame(0);
       }
     }
   }
