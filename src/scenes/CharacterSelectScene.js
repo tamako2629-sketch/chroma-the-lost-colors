@@ -7,12 +7,13 @@ function normalizeDriveImageUrl(url) {
     clean.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
     clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
   if (match && match[1]) {
-    return `https://lh3.googleusercontent.com/d/${match[1]}`;
+    // =s0 บังคับให้ Google Drive ส่งไฟล์ภาพความละเอียดต้นฉบับเต็มไม่ย่อขนาด
+    return `https://lh3.googleusercontent.com/d/${match[1]}=s0`;
   }
   return clean;
 }
 
-// พื้นหลังหน้าเลือกตัวละคร (ลิงก์ใหม่)
+// พื้นหลังหน้าเลือกตัวละคร
 const CHAR_SELECT_BG_URL = normalizeDriveImageUrl(
   'https://drive.google.com/file/d/1vt9nLzkFMNNpLAaXoFwjbj2V-uJdrdW1/view?usp=sharing'
 );
@@ -101,7 +102,6 @@ export class CharacterSelectScene extends Phaser.Scene {
     });
   }
 
-  // สร้างข้อความความละเอียดสูง (คมชัด ไม่แตก)
   createCrispText(x, y, text, style = {}) {
     const dpr = Math.max(window.devicePixelRatio || 1, 2);
     const txt = this.add.text(x, y, text, {
@@ -116,7 +116,6 @@ export class CharacterSelectScene extends Phaser.Scene {
     return txt;
   }
 
-  // แยกภาพกรอบคู่ (ซ้าย=ชาย, ขวา=หญิง) และตัดขอบโปร่งใสส่วนเกินออกอัตโนมัติ
   prepareFrameTextures() {
     if (!this.textures.exists('char_frame_sheet_ext')) return false;
     const srcImg = this.textures.get('char_frame_sheet_ext').getSourceImage();
@@ -133,6 +132,8 @@ export class CharacterSelectScene extends Phaser.Scene {
       rawCanvas.width = width;
       rawCanvas.height = fullH;
       const rCtx = rawCanvas.getContext('2d');
+      rCtx.imageSmoothingEnabled = true;
+      rCtx.imageSmoothingQuality = 'high';
       rCtx.drawImage(srcImg, startX, 0, width, fullH, 0, 0, width, fullH);
 
       const imgData = rCtx.getImageData(0, 0, width, fullH).data;
@@ -168,6 +169,8 @@ export class CharacterSelectScene extends Phaser.Scene {
       trimmedCanvas.width = cropW;
       trimmedCanvas.height = cropH;
       const tCtx = trimmedCanvas.getContext('2d');
+      tCtx.imageSmoothingEnabled = true;
+      tCtx.imageSmoothingQuality = 'high';
       tCtx.drawImage(rawCanvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
 
       const tex = this.textures.addCanvas(texKey, trimmedCanvas);
@@ -198,7 +201,6 @@ export class CharacterSelectScene extends Phaser.Scene {
     img.setScale(scale);
   }
 
-  // วาดปุ่มยืนยันทรงอัญมณีคริสตัลติดปีกด้านล่าง
   createCrystalButton(x, y, btnW, btnH, labelText) {
     const g = this.add.graphics({ x, y }).setDepth(12);
     const hw = btnW / 2;
@@ -211,7 +213,6 @@ export class CharacterSelectScene extends Phaser.Scene {
       g.fillStyle(hovered ? 0xdbeafe : 0xc7d2fe, 0.92);
       g.lineStyle(1.5, 0xfff3c4, 0.9);
 
-      // ปีกซ้าย
       g.beginPath();
       g.moveTo(-hw + 6, -4);
       g.lineTo(-hw - 26, -15);
@@ -222,7 +223,6 @@ export class CharacterSelectScene extends Phaser.Scene {
       g.fillPath();
       g.strokePath();
 
-      // ปีกขวา
       g.beginPath();
       g.moveTo(hw - 6, -4);
       g.lineTo(hw + 26, -15);
@@ -233,7 +233,6 @@ export class CharacterSelectScene extends Phaser.Scene {
       g.fillPath();
       g.strokePath();
 
-      // ตัวปุ่มทรงหกเหลี่ยมอัญมณี
       g.fillGradientStyle(
         hovered ? 0x6d5dfc : 0x4f46b5,
         hovered ? 0xc084fc : 0x9353d3,
@@ -309,6 +308,19 @@ export class CharacterSelectScene extends Phaser.Scene {
   }
 
   create() {
+    // ซ่อน HUD ด้านซ้ายไม่ให้โผล่มาทับหน้าเลือกตัวละคร
+    const hudEl = document.querySelector('.hud');
+    if (hudEl) hudEl.style.display = 'none';
+
+    // จัดตำแหน่งปุ่มออกจากเต็มจอ (X) ให้ไปอยู่มุมขวาบน ไม่บังหัวข้อกลางจอ
+    const exitBtn = document.getElementById('fullscreen-exit');
+    if (exitBtn) {
+      exitBtn.style.left = 'auto';
+      exitBtn.style.right = '18px';
+      exitBtn.style.top = '14px';
+      exitBtn.style.transform = 'none';
+    }
+
     const { width, height } = this.scale;
     const hasCrystalFrames = this.prepareFrameTextures();
 
