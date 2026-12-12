@@ -222,7 +222,6 @@ export class GameScene extends Phaser.Scene {
     }
     return dialogueEl;
   }
-
   injectDialogueFrameStyles() {
     const existing = document.getElementById('chroma-custom-dialogue-styles');
     if (existing) existing.remove();
@@ -233,10 +232,10 @@ export class GameScene extends Phaser.Scene {
         position: absolute !important;
         left: 50% !important;
         right: auto !important;
-        bottom: 12px !important;
+        bottom: 16px !important;
         transform: translateX(-50%) !important;
         width: min(92vw, 960px) !important;
-        max-height: 44dvh !important;
+        max-height: 42dvh !important;
         height: auto !important;
         aspect-ratio: 1000 / 356 !important;
         min-width: 0 !important;
@@ -252,13 +251,13 @@ export class GameScene extends Phaser.Scene {
         -webkit-backdrop-filter: none !important;
         overflow: visible !important;
         pointer-events: auto !important;
-        z-index: 25 !important;
+        z-index: 40 !important;
       }
-      @media (orientation: landscape) and (max-height: 520px) {
+      @media (orientation: landscape) and (max-height: 540px) {
         .dialogue-frame.chroma-themed-frame {
-          width: min(86vw, calc(58dvh * (1000 / 356))) !important;
-          max-height: 58dvh !important;
-          bottom: 8px !important;
+          width: min(82vw, calc(46dvh * (1000 / 356))) !important;
+          max-height: 46dvh !important;
+          bottom: 18px !important;
         }
       }
       .dialogue-frame.chroma-themed-frame::before,
@@ -310,7 +309,7 @@ export class GameScene extends Phaser.Scene {
         top: 56% !important;
         left: 14.5% !important;
         width: 72% !important;
-        max-height: 34% !important;
+        max-height: 36% !important;
         transform: translateY(-50%) !important;
         display: flex !important;
         flex-direction: column !important;
@@ -319,8 +318,8 @@ export class GameScene extends Phaser.Scene {
         margin: 0 !important;
         padding: 0 !important;
         color: #2f2342 !important;
-        font-size: clamp(12px, 1.65vw, 20px) !important;
-        line-height: 1.4 !important;
+        font-size: clamp(11px, 1.55vw, 19px) !important;
+        line-height: 1.35 !important;
         text-align: left !important;
         overflow-y: auto !important;
         pointer-events: auto !important;
@@ -328,7 +327,7 @@ export class GameScene extends Phaser.Scene {
       }
       .dialogue-frame.chroma-themed-frame .dialogue-controls {
         position: absolute !important;
-        bottom: 14.5% !important;
+        bottom: 12% !important;
         right: 10.5% !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -337,7 +336,7 @@ export class GameScene extends Phaser.Scene {
         justify-content: flex-end !important;
         gap: 8px !important;
         pointer-events: auto !important;
-        z-index: 5 !important;
+        z-index: 10 !important;
       }
       .dialogue-frame.chroma-themed-frame .dialogue-controls button {
         font-size: clamp(11px, 1.1vw, 14px) !important;
@@ -346,6 +345,17 @@ export class GameScene extends Phaser.Scene {
         border-radius: 8px !important;
         pointer-events: auto !important;
         touch-action: manipulation !important;
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .hud,
+        [class*="sidebar"],
+        [class*="quest-panel"],
+        [class*="adventure-log"] {
+          max-width: min(32vw, 240px) !important;
+          max-height: 58dvh !important;
+          overflow-y: auto !important;
+          font-size: 12px !important;
+        }
       }
     `;
     document.head.appendChild(style);
