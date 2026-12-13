@@ -11,38 +11,62 @@ export const SUMMON_NPC_CONFIG = {
       text: 'ยินดีที่ได้พบกันนะ ผู้กอบกู้! ฉันชื่อ ฟลอเทียน่า นะ ยินดีที่ได้รู้จักจริงๆ ในที่สุดแสงแห่งดวงจิตของเธอก็ส่องมาถึงวิหารฟากฟ้าแห่งนี้แล้วล่ะ!',
       imageUrl:
         'https://drive.google.com/file/d/1rpKkjBTm0SQIW9m_j-nge6KZNChYep2Z/view?usp=sharing',
+      audioKey: 'vo_flotiana_line_1',
+      audioUrl: './line1.mp3',
     },
     {
       text: 'ฉันเฝ้ารอการมาถึงของเธอมานานเลยนะ... ท่ามกลางผืนฟ้าที่เคยสว่างไสว แต่กลับถูกหมอกสีเทาเข้ามาบดบังจนดูหม่นหมองไปหมด',
       imageUrl:
         'https://drive.google.com/file/d/1X-hmWoruVDt_oUBJBoKRHHvCKGWfVq_6/view?usp=sharing',
+      audioKey: 'vo_flotiana_line_2',
+      audioUrl: './line2.mp3',
     },
     {
       text: 'ทั้ง 5 หมู่บ้าน — รูบิซ่า ซิทริเนีย เวอร์ดีเรีย อะซูเรีย และอเมทิสเทีย — กำลังรอคอยสีสันแห่งชีวิตให้กลับคืนมาอยู่นะรู้ไหม',
       imageUrl:
         'https://drive.google.com/file/d/1gHk_yM8zqqcYG-v0g04LbHbgX0G-wfxJ/view?usp=sharing',
+      audioKey: 'vo_flotiana_line_3',
+      audioUrl: './line3.mp3',
     },
     {
       text: 'พลังในตัวเธอคือประกายแสงน่ารักๆ ที่หมอกสีเทาไม่อาจกลืนกินได้เลย โลกใบนี้ต้องการหัวใจที่กล้าหาญและสดใสแบบเธอที่สุดเลย!',
       imageUrl:
         'https://drive.google.com/file/d/1QDLjqYbI1k2XQ0ZYdE2nwu4qT_H4LXx_/view?usp=sharing',
+      audioKey: 'vo_flotiana_line_4',
+      audioUrl: './line4.mp3',
     },
     {
       text: 'ตั้งสติให้ดีแล้วมารับพลังแห่งสีสันไปด้วยกันนะ... เพราะการผจญภัยครั้งสำคัญของเธอกำลังจะเริ่มขึ้นต่อจากนี้แล้ว!',
       imageUrl:
         'https://drive.google.com/file/d/1BXRRx49EemErUUrC2NAsmuJeabpzqxvM/view?usp=sharing',
+      audioKey: 'vo_flotiana_line_5',
+      audioUrl: './line5.mp3',
     },
   ],
   questionText: 'แล้วเธอละ... พร้อมจุติเพื่อกอบกู้โลกแห่งนี้หรือยัง?',
   questionImageUrl:
     'https://drive.google.com/file/d/1Cb8TXOMr_cBm_2V0AzYg_ZYyCb-xjW4y/view?usp=sharing',
+  questionAudioKey: 'vo_flotiana_question',
+  questionAudioUrl: './question.mp3',
   nextLineButtonLabel: 'ถัดไป ▶',
   hesitateButtonLabel: 'ขอทำใจแป๊บนะ',
   readyButtonLabel: 'พร้อมจุติแล้ว!',
   hesitateReplies: [
-    'ไม่เป็นไรเลยนะ... ฟลอเทียน่าเข้าใจดีว่าภารกิจนี้อาจดูยิ่งใหญ่ แต่ปีกแห่งแสงของฉันจะคอยโอบอุ้มเธอไว้เสมอ พร้อมจุติเพื่อกอบกู้โลกแห่งนี้หรือยังจ๊ะ?',
-    'ฟังเสียงสายลมสิ... หมู่บ้านทั้ง 5 กำลังรอคอยประกายแสงจากเธออยู่นะ ไม่ต้องกลัวไปหรอก ฉันจะคอยนำทางให้เธอเอง ตกลงพร้อมจุติหรือยังเอ่ย?',
-    'คิกๆ ต่อให้เธออยากพักอีกนิด แต่โชคชะตาก็เลือกเธอแล้วล่ะ! มาเถอะผู้กอบกู้ กด "พร้อมจุติแล้ว!" แล้วเริ่มออกเดินทางกันเถอะ!',
+    {
+      text: 'ไม่เป็นไรเลยนะ... ฟลอเทียน่าเข้าใจดีว่าภารกิจนี้อาจดูยิ่งใหญ่ แต่ปีกแห่งแสงของฉันจะคอยโอบอุ้มเธอไว้เสมอ พร้อมจุติเพื่อกอบกู้โลกแห่งนี้หรือยังจ๊ะ?',
+      audioKey: 'vo_flotiana_hesitate_1',
+      audioUrl: './hesitate1.mp3',
+    },
+    {
+      text: 'ฟังเสียงสายลมสิ... หมู่บ้านทั้ง 5 กำลังรอคอยประกายแสงจากเธออยู่นะ ไม่ต้องกลัวไปหรอก ฉันจะคอยนำทางให้เธอเอง ตกลงพร้อมจุติหรือยังเอ่ย?',
+      audioKey: 'vo_flotiana_hesitate_2',
+      audioUrl: './hesitate2.mp3',
+    },
+    {
+      text: 'คิกๆ ต่อให้เธออยากพักอีกนิด แต่โชคชะตาก็เลือกเธอแล้วล่ะ! มาเถอะผู้กอบกู้ กด "พร้อมจุติแล้ว!" แล้วเริ่มออกเดินทางกันเถอะ!',
+      audioKey: 'vo_flotiana_hesitate_3',
+      audioUrl: './hesitate3.mp3',
+    },
   ],
   layout: {
     speakerOffsetX: -0.18,
@@ -61,39 +85,62 @@ export const INTRO_CUTSCENES = [
     id: 1,
     title: 'ปฐมกาลแห่งแสงสี',
     imageUrl: 'https://lh3.googleusercontent.com/d/1680W94vby9nt0cHrN3OLkd8Oql8Llg5v',
+    audioKey: 'vo_intro_1',
+    audioUrl: './intro1.mp3',
     text: 'นานหลายล้านปีมาแล้ว โลกใบนี้ไม่ได้มีเพียงผืนดินและท้องฟ้า แต่มี "สีสัน" คือลมหายใจแรกของสรรพสิ่ง แสงสีบริสุทธิ์โปรยปรายลงมาจากฟากฟ้า ก่อกำเนิดเป็นดินแดนแห่งสีที่รุ่งเรืองและเปี่ยมด้วยพลังชีวิต',
   },
   {
     id: 2,
     title: 'อาณาจักรแห่งห้าหมู่บ้าน',
     imageUrl: 'https://lh3.googleusercontent.com/d/1xUpkR2_OR-2hFpD3Bxsf_4ZPYKkxSVT0',
+    audioKey: 'vo_intro_2',
+    audioUrl: './intro2.mp3',
     text: 'แสงสีเหล่านั้นได้หล่อเลี้ยงดินแดนจนแตกแขนงออกเป็น 5 หมู่บ้าน ได้แก่ รูบิซ่า ซิทริเนีย เวอร์ดีเรีย อะซูเรีย และอเมทิสเทีย แต่ละแห่งต่างส่องประกายตามเอกลักษณ์ของตน เชื่อมโยงกันเป็นอาณาจักรอันงดงามที่ไม่มีวันเหงา',
   },
   {
     id: 3,
     title: 'วิถีแห่งสีสันและความรื่นรมย์',
     imageUrl: 'https://lh3.googleusercontent.com/d/1GWMPpGE_n3n3P7ijb9t0ndUuv0q9azq1',
+    audioKey: 'vo_intro_3',
+    audioUrl: './intro3.mp3',
     text: 'ตลอดหลายยุคสมัย ทุกหมู่บ้านคือดินแดนที่มีแต่สีสัน ความสุข เสียงดนตรี ความสนุก และความเพลิดเพลิน ผู้คนใช้ชีวิตอยู่ร่วมกับสีเหล่านั้นอย่างกลมกลืน ทุกก้าวเดินคือรอยยิ้ม และทุกค่ำคืนคือความทรงจำอันอบอุ่น',
   },
   {
     id: 4,
     title: 'รอยร้าวในความสงบสุข',
     imageUrl: 'https://lh3.googleusercontent.com/d/1ijztjYh6gX0wkTAA1-zSWgOe57djHlx4',
+    audioKey: 'vo_intro_4',
+    audioUrl: './intro4.mp3',
     text: 'ทว่าความรุ่งเรืองที่ยืนยาวกลับซ่อนรอยร้าวที่ไม่มีใครคาดคิด เมื่อขอบฟ้าเริ่มหม่นหมอง ลมเย็นยะเยือกพัดผ่าน และเงาประหลาดเริ่มคืบคลานเข้ามาเงียบงัน ท่ามกลางความเพลิดเพลินที่ยังไม่ทันจางหาย',
   },
   {
     id: 5,
     title: 'สงครามหมอกสีเทา',
     imageUrl: 'https://lh3.googleusercontent.com/d/1850VR4A-D9E3a9cALE2h2frcw6Of7YNm',
+    audioKey: 'vo_intro_5',
+    audioUrl: './intro5.mp3',
     text: 'แล้วปรากฏการณ์ไม่คาดคิดก็อุบัติขึ้น สงครามหมอกสีเทาโหมกระหน่ำเข้าใส่ทั่วทั้งแผ่นดิน หมอกแห่งความว่างเปล่าดูดกลืนสีสันเหล่านั้นไปจนหมดสิ้น ทิ้งไว้เพียงความเงียบงันและโลกที่ซีดจางจากหมู่บ้านทั้ง 5',
   },
   {
     id: 6,
     title: 'เสียงเรียกก่อนการจุติ',
     imageUrl: 'https://lh3.googleusercontent.com/d/1wWfBPHvLpKqJhn0YpwA1nQ-XhAQEtyHM',
+    audioKey: 'vo_intro_6',
+    audioUrl: './intro6.mp3',
     text: 'เมื่อสีสันสุดท้ายเลือนหาย แสงแห่งความหวังก็ริบหรี่ลงจนแทบดับสูญ แต่ในห้วงลึกของความว่างเปล่า ยังมีประกายแสงหนึ่งรอคอยผู้ที่จะก้าวเข้ามาปลุกสีสันทั้งห้าให้กลับคืนมาอีกครั้ง...',
   },
 ];
+
+function resolvePublicAudioUrl(rawUrl) {
+  if (!rawUrl) return '';
+  if (/^https?:\/\//i.test(rawUrl)) return rawUrl;
+  const cleanPath = rawUrl.replace(/^\/+/, '');
+  const base =
+    typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL
+      ? import.meta.env.BASE_URL
+      : '/';
+  return `${base.replace(/\/+$/, '')}/${cleanPath}`;
+}
 
 function extractDriveId(url) {
   if (!url) return null;
@@ -113,13 +160,15 @@ function getCandidateUrls(url) {
   ];
 }
 
-function normalizeIntroLine(entry) {
+function normalizeDialogueEntry(entry) {
   if (typeof entry === 'string') {
-    return { text: entry, imageUrl: '' };
+    return { text: entry, imageUrl: '', audioKey: '', audioUrl: '' };
   }
   return {
     text: entry?.text || '',
     imageUrl: entry?.imageUrl || '',
+    audioKey: entry?.audioKey || '',
+    audioUrl: entry?.audioUrl || '',
   };
 }
 
@@ -133,6 +182,9 @@ export class CutsceneScene extends Phaser.Scene {
     this.nextSceneKey = 'CharacterSelect';
     this.mode = 'story';
     this.loadingKeys = new Set();
+    this.voiceMuted = false;
+    this.currentVoiceSound = null;
+    this.fallbackAudioEl = null;
   }
 
   init(data) {
@@ -144,6 +196,7 @@ export class CutsceneScene extends Phaser.Scene {
     this.summonChoiceReady = false;
     this.hesitateCount = 0;
     this.mode = 'story';
+    this.stopCurrentVoice();
   }
 
   preload() {
@@ -172,11 +225,29 @@ export class CutsceneScene extends Phaser.Scene {
     });
 
     (SUMMON_NPC_CONFIG.introLines || []).forEach((item, idx) => {
-      const { imageUrl } = normalizeIntroLine(item);
+      const { imageUrl } = normalizeDialogueEntry(item);
       const urls = getCandidateUrls(imageUrl);
       const key = `summon_line_bg_${idx + 1}`;
       if (urls[0] && !this.textures.exists(key)) {
         this.load.image(key, urls[0]);
+      }
+    });
+
+    const voiceEntries = [
+      ...INTRO_CUTSCENES,
+      ...(SUMMON_NPC_CONFIG.introLines || []),
+      {
+        audioKey: SUMMON_NPC_CONFIG.questionAudioKey,
+        audioUrl: SUMMON_NPC_CONFIG.questionAudioUrl,
+      },
+      ...(SUMMON_NPC_CONFIG.hesitateReplies || []),
+    ];
+
+    voiceEntries.forEach((entry) => {
+      const { audioKey, audioUrl } = normalizeDialogueEntry(entry);
+      const resolvedUrl = resolvePublicAudioUrl(audioUrl);
+      if (audioKey && resolvedUrl && !this.cache.audio.exists(audioKey)) {
+        this.load.audio(audioKey, resolvedUrl);
       }
     });
   }
@@ -185,18 +256,87 @@ export class CutsceneScene extends Phaser.Scene {
     const hudEl = document.querySelector('.hud');
     if (hudEl) hudEl.style.display = 'none';
 
+    if (this.sound && this.sound.locked) {
+      this.sound.unlock();
+    }
+
     this.cameras.main.setBackgroundColor('#161026');
     this.cameras.main.fadeIn(250, 22, 16, 38);
 
     this.buildSceneUI();
-    this.renderStorySlide(0);
+    this.renderStorySlide(0, true);
     this.ensureAllTexturesLoaded();
+
+    this.events.once('shutdown', () => this.stopCurrentVoice());
+    this.events.once('destroy', () => this.stopCurrentVoice());
 
     this.scale.on('resize', () => {
       if (this.scene.isActive('CutsceneScene')) {
         this.rebuildKeepState();
       }
     });
+  }
+
+  stopCurrentVoice() {
+    if (this.currentVoiceSound) {
+      try {
+        this.currentVoiceSound.stop();
+        this.currentVoiceSound.destroy();
+      } catch {
+        // ข้าม error กรณี sound ถูกทำลายไปแล้ว
+      }
+      this.currentVoiceSound = null;
+    }
+
+    if (this.fallbackAudioEl) {
+      try {
+        this.fallbackAudioEl.pause();
+        this.fallbackAudioEl.currentTime = 0;
+        this.fallbackAudioEl.src = '';
+      } catch {
+        // ข้าม error กรณี audio element ถูกทำลายไปแล้ว
+      }
+      this.fallbackAudioEl = null;
+    }
+  }
+
+  playVoiceEntry(audioKey, audioUrl) {
+    this.stopCurrentVoice();
+    if (this.voiceMuted) return;
+
+    if (this.sound && this.sound.locked) {
+      this.sound.unlock();
+    }
+
+    if (
+      audioKey &&
+      this.cache &&
+      this.cache.audio &&
+      this.cache.audio.exists(audioKey)
+    ) {
+      const snd = this.sound.add(audioKey, { volume: 1 });
+      this.currentVoiceSound = snd;
+      snd.play();
+      return;
+    }
+
+    const resolvedUrl = resolvePublicAudioUrl(audioUrl);
+    if (!resolvedUrl) return;
+
+    const el = new Audio(resolvedUrl);
+    el.volume = 1;
+    this.fallbackAudioEl = el;
+    const promise = el.play();
+    if (promise && typeof promise.catch === 'function') {
+      promise.catch((err) => {
+        console.warn('[CutsceneScene] Voice playback failed:', resolvedUrl, err);
+      });
+    }
+  }
+
+  updateVoiceToggleLabel() {
+    if (!this.voiceToggleText) return;
+    this.voiceToggleText.setText(this.voiceMuted ? '🔇 ปิดเสียงพากย์' : '🔊 เปิดเสียงพากย์');
   }
 
   isTextureReady(key) {
@@ -236,7 +376,7 @@ export class CutsceneScene extends Phaser.Scene {
     });
 
     (SUMMON_NPC_CONFIG.introLines || []).forEach((item, idx) => {
-      const { imageUrl } = normalizeIntroLine(item);
+      const { imageUrl } = normalizeDialogueEntry(item);
       if (!imageUrl) return;
       const key = `summon_line_bg_${idx + 1}`;
       if (!this.isTextureReady(key)) {
@@ -267,7 +407,6 @@ export class CutsceneScene extends Phaser.Scene {
       img.onload = () => {
         this.loadingKeys.delete(key);
         if (this.textures && !this.isTextureReady(key)) {
-          // ลบ key '__MISSING' เดิมออกก่อน เพื่อให้ addImage สำเร็จจริง
           if (this.textures.exists(key)) {
             this.textures.remove(key);
           }
@@ -293,9 +432,9 @@ export class CutsceneScene extends Phaser.Scene {
     this.children.removeAll(true);
     this.buildSceneUI();
     if (prevMode === 'elder') {
-      this.showElderPrompt(true);
+      this.showElderPrompt(true, false);
     } else {
-      this.renderStorySlide(prevIdx);
+      this.renderStorySlide(prevIdx, false);
     }
   }
 
@@ -327,26 +466,41 @@ export class CutsceneScene extends Phaser.Scene {
     return t;
   }
 
-  getCurrentSummonLine() {
+  getCurrentSummonState() {
     const lines = SUMMON_NPC_CONFIG.introLines || [];
     const replies = SUMMON_NPC_CONFIG.hesitateReplies || [];
 
     if (this.summonChoiceReady) {
       if (this.hesitateCount > 0 && replies.length > 0) {
-        return replies[(this.hesitateCount - 1) % replies.length];
+        const replyEntry = normalizeDialogueEntry(
+          replies[(this.hesitateCount - 1) % replies.length]
+        );
+        return {
+          text: replyEntry.text,
+          audioKey: replyEntry.audioKey,
+          audioUrl: replyEntry.audioUrl,
+        };
       }
-      return SUMMON_NPC_CONFIG.questionText;
+      return {
+        text: SUMMON_NPC_CONFIG.questionText,
+        audioKey: SUMMON_NPC_CONFIG.questionAudioKey || '',
+        audioUrl: SUMMON_NPC_CONFIG.questionAudioUrl || '',
+      };
     }
 
-    const current = normalizeIntroLine(lines[this.summonLineIndex]);
-    return current.text || SUMMON_NPC_CONFIG.questionText;
+    const current = normalizeDialogueEntry(lines[this.summonLineIndex]);
+    return {
+      text: current.text || SUMMON_NPC_CONFIG.questionText,
+      audioKey: current.audioKey,
+      audioUrl: current.audioUrl,
+    };
   }
 
   applySummonBackground() {
     if (!this.summonBgImage) return;
     const { width, height } = this.scale;
     const lines = SUMMON_NPC_CONFIG.introLines || [];
-    const current = normalizeIntroLine(lines[this.summonLineIndex]);
+    const current = normalizeDialogueEntry(lines[this.summonLineIndex]);
     const lineKey = `summon_line_bg_${this.summonLineIndex + 1}`;
 
     if (this.summonChoiceReady && this.isTextureReady('cutscene_summon_question_bg')) {
@@ -373,13 +527,15 @@ export class CutsceneScene extends Phaser.Scene {
     this.summonBgImage.setVisible(false);
   }
 
-  syncSummonStepState() {
+  syncSummonStepState(shouldPlayVoice = true) {
     const showChoices = this.summonChoiceReady;
     this.nextLineGroup?.setVisible(!showChoices);
     this.choiceGroup?.setVisible(showChoices);
     this.applySummonBackground();
+
+    const { text, audioKey, audioUrl } = this.getCurrentSummonState();
     if (this.elderDialogueText) {
-      this.elderDialogueText.setText(this.getCurrentSummonLine());
+      this.elderDialogueText.setText(text);
       this.tweens.killTweensOf(this.elderDialogueText);
       this.elderDialogueText.setAlpha(0.2);
       this.tweens.add({
@@ -388,6 +544,10 @@ export class CutsceneScene extends Phaser.Scene {
         duration: 200,
         ease: 'Cubic.easeOut',
       });
+    }
+
+    if (shouldPlayVoice) {
+      this.playVoiceEntry(audioKey, audioUrl);
     }
   }
 
@@ -553,9 +713,9 @@ export class CutsceneScene extends Phaser.Scene {
         yoyo: true,
         onComplete: () => {
           if (this.currentIndex < INTRO_CUTSCENES.length - 1) {
-            this.renderStorySlide(this.currentIndex + 1);
+            this.renderStorySlide(this.currentIndex + 1, true);
           } else {
-            this.showElderPrompt(false);
+            this.showElderPrompt(false, true);
           }
         },
       });
@@ -572,6 +732,41 @@ export class CutsceneScene extends Phaser.Scene {
 
     this.summonBgImage = this.add.image(width / 2, height / 2, '__MISSING').setVisible(false);
     this.elderContainer.add(this.summonBgImage);
+
+    // ปุ่มเปิด/ปิดเสียงพากย์ (แสดงมุมขวาบนตลอดทั้งฉากบทนำและฉากฟลอเทียน่า)
+    const muteW = 156;
+    const muteH = 34;
+    const muteX = width - 24 - muteW / 2;
+    const muteY = 24 + muteH / 2;
+    const muteBg = this.add
+      .rectangle(muteX, muteY, muteW, muteH, 0x1e1338, 0.88)
+      .setStrokeStyle(1.5, 0xfde68a, 0.85)
+      .setDepth(30)
+      .setInteractive({ useHandCursor: true });
+    this.voiceToggleText = this.makeText(muteX, muteY, '', {
+      fontSize: '13px',
+      fontStyle: '700',
+      color: '#fef08a',
+    })
+      .setOrigin(0.5)
+      .setDepth(31);
+    this.updateVoiceToggleLabel();
+
+    muteBg.on('pointerdown', () => {
+      this.voiceMuted = !this.voiceMuted;
+      this.updateVoiceToggleLabel();
+      if (this.voiceMuted) {
+        this.stopCurrentVoice();
+      } else if (this.mode === 'elder') {
+        const { audioKey, audioUrl } = this.getCurrentSummonState();
+        this.playVoiceEntry(audioKey, audioUrl);
+      } else {
+        const slide = INTRO_CUTSCENES[this.currentIndex];
+        if (slide) {
+          this.playVoiceEntry(slide.audioKey, slide.audioUrl);
+        }
+      }
+    });
 
     const dlgW = Math.min(width - 32, 980);
     const dlgH = Math.max(162, Math.min(height * 0.37, 245));
@@ -606,10 +801,11 @@ export class CutsceneScene extends Phaser.Scene {
     ).setOrigin(0.5);
     this.elderContainer.add(speakerTag);
 
+    const initialState = this.getCurrentSummonState();
     this.elderDialogueText = this.makeText(
       dlgX + dlgW * L.textOffsetX,
       dlgY + dlgH * L.textOffsetY,
-      this.getCurrentSummonLine(),
+      initialState.text,
       {
         fontSize: `${Math.max(13, Math.min(17.5, Math.round(width * 0.0165)))}px`,
         fontStyle: '600',
@@ -640,11 +836,11 @@ export class CutsceneScene extends Phaser.Scene {
         const totalLines = (SUMMON_NPC_CONFIG.introLines || []).length;
         if (this.summonLineIndex < totalLines - 1) {
           this.summonLineIndex += 1;
-          this.syncSummonStepState();
+          this.syncSummonStepState(true);
         } else {
           this.summonChoiceReady = true;
           this.hesitateCount = 0;
-          this.syncSummonStepState();
+          this.syncSummonStepState(true);
         }
       }
     );
@@ -667,11 +863,14 @@ export class CutsceneScene extends Phaser.Scene {
       SUMMON_NPC_CONFIG.hesitateButtonLabel,
       false,
       () => {
-        const reply = replies[this.hesitateCount % replies.length];
+        const reply = normalizeDialogueEntry(
+          replies[this.hesitateCount % replies.length]
+        );
         this.hesitateCount += 1;
         if (this.elderDialogueText) {
-          this.elderDialogueText.setText(reply);
+          this.elderDialogueText.setText(reply.text);
         }
+        this.playVoiceEntry(reply.audioKey, reply.audioUrl);
       }
     );
 
@@ -690,7 +889,7 @@ export class CutsceneScene extends Phaser.Scene {
     this.choiceGroup = this.add.container(0, 0, [...hesitateEls, ...readyEls]);
     this.elderContainer.add(this.choiceGroup);
 
-    this.syncSummonStepState();
+    this.syncSummonStepState(false);
   }
 
   applyStoryBackground(index) {
@@ -714,7 +913,7 @@ export class CutsceneScene extends Phaser.Scene {
     }
   }
 
-  renderStorySlide(index) {
+  renderStorySlide(index, shouldPlayVoice = true) {
     this.mode = 'story';
     this.currentIndex = index;
     const slide = INTRO_CUTSCENES[index];
@@ -727,9 +926,13 @@ export class CutsceneScene extends Phaser.Scene {
     this.nextBtnLabel.setText(
       index === INTRO_CUTSCENES.length - 1 ? 'เข้าสู่เสียงเพรียก ▶' : 'ถัดไป ▶'
     );
+
+    if (shouldPlayVoice && slide.audioUrl) {
+      this.playVoiceEntry(slide.audioKey, slide.audioUrl);
+    }
   }
 
-  showElderPrompt(keepProgress) {
+  showElderPrompt(keepProgress, shouldPlayVoice = true) {
     this.mode = 'elder';
     if (!keepProgress) {
       this.summonLineIndex = 0;
@@ -738,11 +941,12 @@ export class CutsceneScene extends Phaser.Scene {
     }
     this.storyContainer?.setVisible(false);
     this.elderContainer?.setVisible(true);
-    this.syncSummonStepState();
+    this.syncSummonStepState(shouldPlayVoice);
     this.cameras.main.flash(240, 245, 232, 255);
   }
 
   goToCharacterSelect() {
+    this.stopCurrentVoice();
     const candidates = [
       this.nextSceneKey,
       'CharacterSelect',

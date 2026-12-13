@@ -10,6 +10,65 @@ const ELDER_PORTRAIT_URL =
 const ELDER_FRAME_URL =
   'https://lh3.googleusercontent.com/d/1CWsSbBdhMVjZ88YOPOberSQ3QMP7A-Et';
 
+const LUMIERE_SPEAKER_NAME = 'ลูมิแอร์';
+
+// ปรับ AUDIO_BASE_PATH ให้ตรงกับโฟลเดอร์ที่เก็บไฟล์ .mp3 (เช่น './', '/', './audio/', '/assets/audio/')
+const AUDIO_BASE_PATH = './';
+
+const LUMIERE_OPENING_SCENES = [
+  {
+    text: 'ยินดีต้อนรับสู่หมู่บ้านรูบิซ่านะ ผู้กอบกู้... เธอมาถึงได้ถูกเวลาพอดีเลย ตอนที่ท้องฟ้าและกำแพงบ้านกำลังลืมวิธีหายใจด้วยสีสัน',
+    portraitUrl: 'https://lh3.googleusercontent.com/d/1RoxAdrQojge535E_ylLidL4TSK7_IQxe',
+    audioUrl: `${AUDIO_BASE_PATH}lumiere_open_1.mp3`,
+  },
+  {
+    text: 'รู้ไหมว่าในโลกใบนี้ "สี" ไม่ใช่แค่สิ่งที่ตาเห็น แต่มันคือภาษาของอารมณ์ที่คอยกระซิบเล่าเรื่องราวแทนคำพูด — บางสีปลุกหัวใจให้ตื่นตัว บางสีโอบกอดให้สงบลง',
+    portraitUrl: 'https://lh3.googleusercontent.com/d/1AB6NXehR5QbS-f0M6q9Dy2Vzb4_nA3dy',
+    audioUrl: `${AUDIO_BASE_PATH}lumiere_open_2.mp3`,
+  },
+  {
+    text: 'แต่น่าเสียดาย... ตอนนี้หมอกสีหม่นกำลังกลืนกินความชัดของสีไปทีละนิด แม้แต่สไลม์ตัวเล็กๆ รอบหมู่บ้านก็ยังซึมซับความหม่นหมองนั้นเอาไว้',
+    portraitUrl: 'https://lh3.googleusercontent.com/d/1B89SyMSbN7g4o3x7veH57Ibygp8Iga6a',
+    audioUrl: `${AUDIO_BASE_PATH}lumiere_open_3.mp3`,
+  },
+  {
+    text: 'ถ้าเธออยากเปิดประตูสู่หมู่บ้านถัดไป ลองเดินสำรวจและไขความลับของสีในหมู่บ้านนี้ให้ครบก่อนสิ... ส่วนฉัน จะคอยมองดูอยู่ตรงนี้ เฝ้าดูว่าเธอจะไปได้ไกลแค่ไหน',
+    portraitUrl: 'https://lh3.googleusercontent.com/d/1RFrKXBPNv-GgCjUu6-VczaQl2MMSGbSY',
+    audioUrl: `${AUDIO_BASE_PATH}lumiere_open_4.mp3`,
+  },
+];
+
+const LUMIERE_WARN_LINES = [
+  {
+    text: 'จงระวังตัวด้วย สไลม์อาจดูอ่อนแอ แต่พลังสีหม่นกำลังแพร่กระจาย',
+    audioUrl: `${AUDIO_BASE_PATH}lumiere_warn_1.mp3`,
+  },
+];
+
+const LUMIERE_CLEAR_SCENES = [
+  {
+    text: 'เจ้าทำได้แล้ว! สีสันเริ่มกลับคืนสู่หมู่บ้าน',
+    audioUrl: `${AUDIO_BASE_PATH}lumiere_clear_1.mp3`,
+  },
+  {
+    text: 'รับโพชั่นเป็นรางวัล และออกเดินทางสู่ป่าแห่งชีวิต',
+    audioUrl: `${AUDIO_BASE_PATH}lumiere_clear_2.mp3`,
+  },
+];
+
+function resolveAudioUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const clean = url.trim();
+  if (!clean) return '';
+  const driveMatch =
+    clean.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+    clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (driveMatch && driveMatch[1]) {
+    return `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
+  }
+  return clean;
+}
+
 export class GameScene extends Phaser.Scene {
   constructor() {
     super('World');
@@ -120,7 +179,7 @@ export class GameScene extends Phaser.Scene {
       const dpr = Math.max(window.devicePixelRatio || 1, 2);
 
       const titleTxt = this.add
-        .text(28, 22, '✦ หมู่บ้านแห่งการจุติ', {
+        .text(28, 22, '✦ หมู่บ้านรูบิซ่า', {
           fontFamily: 'Prompt',
           fontSize: '18px',
           color: '#ffffff',
@@ -131,17 +190,24 @@ export class GameScene extends Phaser.Scene {
         .setDepth(50);
       titleTxt.setResolution?.(dpr);
 
-      const subTxt = this.add
-        .text(28, 52, 'สำรวจหมู่บ้านและตามหาผู้เฒ่า', {
-          fontFamily: 'Prompt',
-          fontSize: '11px',
-          color: '#ffffff',
-          stroke: '#587d64',
-          strokeThickness: 3,
-        })
+      this.subTxt = this.add
+        .text(
+          28,
+          52,
+          this.quests.talkedToElder
+            ? 'รับฟังเรื่องเล่าจากลูมิแอร์แล้ว'
+            : 'เดินไปคุยกับ "ลูมิแอร์" ผู้นำหมู่บ้าน',
+          {
+            fontFamily: 'Prompt',
+            fontSize: '11px',
+            color: '#ffffff',
+            stroke: '#587d64',
+            strokeThickness: 3,
+          }
+        )
         .setScrollFactor(0)
         .setDepth(50);
-      subTxt.setResolution?.(dpr);
+      this.subTxt.setResolution?.(dpr);
 
       this.refreshHUD();
       this.updateQuest();
@@ -153,9 +219,9 @@ export class GameScene extends Phaser.Scene {
           this.ui.say(
             'เสียงแห่งคริสตัล',
             [
-              'ผู้กอบกู้... ในที่สุดเจ้าก็มาถึง',
-              'โลก Chroma กำลังสูญเสียสีสันทั้งห้า จงออกเดินทางและฟื้นฟูแสงแห่งชีวิต',
-              'จงตามหาผู้เฒ่าที่หมู่บ้าน เขาจะบอกวิธีเริ่มต้นการเดินทาง',
+              'ผู้กอบกู้... ในที่สุดเจ้าก็มาถึงหมู่บ้านรูบิซ่า',
+              'สีสันรอบกายกำลังเลือนหายไปทีละน้อย แสงแห่งชีวิตต้องการผู้เข้ามาปลุกมันอีกครั้ง',
+              'ลองเดินเข้าไปพูดคุยกับ "ลูมิแอร์" เอลว์ผู้นำหมู่บ้านที่อยู่ใกล้ๆ ดูสิ',
             ],
             () => {
               this.introSeen = true;
@@ -222,6 +288,7 @@ export class GameScene extends Phaser.Scene {
     }
     return dialogueEl;
   }
+
   injectDialogueFrameStyles() {
     const existing = document.getElementById('chroma-custom-dialogue-styles');
     if (existing) existing.remove();
@@ -367,7 +434,12 @@ export class GameScene extends Phaser.Scene {
 
     this.injectDialogueFrameStyles();
 
-    [ELDER_PORTRAIT_URL, ELDER_FRAME_URL].forEach((url) => {
+    const preloadUrls = [
+      ELDER_PORTRAIT_URL,
+      ELDER_FRAME_URL,
+      ...LUMIERE_OPENING_SCENES.map((s) => s.portraitUrl),
+    ];
+    preloadUrls.forEach((url) => {
       if (url) {
         const img = new Image();
         img.decoding = 'async';
@@ -376,12 +448,12 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.ui.portraits = {
-      ผู้เฒ่าแห่งหมู่บ้าน: ELDER_PORTRAIT_URL,
+      [LUMIERE_SPEAKER_NAME]: ELDER_PORTRAIT_URL,
       ...(this.ui.portraits || {}),
     };
 
     this.ui.dialogueThemes = {
-      ผู้เฒ่าแห่งหมู่บ้าน: {
+      [LUMIERE_SPEAKER_NAME]: {
         frameUrl: ELDER_FRAME_URL,
         speakerColor: '#fff6e5',
         textColor: '#2f2342',
@@ -425,6 +497,77 @@ export class GameScene extends Phaser.Scene {
 
     portraitWrap.appendChild(portraitImg);
     portraitWrap.appendChild(gradientMask);
+
+    if (!this._voicePlayer) {
+      this._voicePlayer = new Audio();
+      this._voicePlayer.preload = 'auto';
+    }
+
+    let activeSpeaker = null;
+    let activeLinePortraits = null;
+    let activeLineAudios = null;
+    let pendingAudioUrl = '';
+
+    const stopVoice = () => {
+      pendingAudioUrl = '';
+      if (this._voicePlayer) {
+        try {
+          this._voicePlayer.pause();
+          this._voicePlayer.currentTime = 0;
+        } catch (_) {}
+      }
+    };
+
+    const playAudioForLine = (idx) => {
+      const rawUrl = Array.isArray(activeLineAudios)
+        ? activeLineAudios[idx]
+        : '';
+      const resolved = resolveAudioUrl(rawUrl);
+      if (!resolved) {
+        stopVoice();
+        return;
+      }
+      pendingAudioUrl = resolved;
+      try {
+        this._voicePlayer.pause();
+        this._voicePlayer.src = resolved;
+        this._voicePlayer.currentTime = 0;
+        const p = this._voicePlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            console.warn('เล่นเสียงบทสนทนาไม่สำเร็จ:', resolved, err);
+          });
+        }
+      } catch (err) {
+        console.warn('เกิดข้อผิดพลาดระหว่างเล่นเสียง:', err);
+      }
+    };
+
+    const unlockVoiceOnGesture = () => {
+      if (pendingAudioUrl && this._voicePlayer && this._voicePlayer.paused) {
+        this._voicePlayer.play().catch(() => {});
+      }
+    };
+    if (!this._voiceGestureHooked) {
+      this._voiceGestureHooked = true;
+      window.addEventListener('pointerdown', unlockVoiceOnGesture, { passive: true });
+      window.addEventListener('keydown', unlockVoiceOnGesture, { passive: true });
+    }
+
+    const updateForCurrentLine = () => {
+      const idx = this.ui.index || 0;
+      const lineUrl = Array.isArray(activeLinePortraits)
+        ? activeLinePortraits[idx]
+        : null;
+      const url = lineUrl || this.ui.portraits?.[activeSpeaker];
+      if (url) {
+        portraitImg.src = url;
+        portraitWrap.style.opacity = '1';
+      } else {
+        portraitWrap.style.opacity = '0';
+      }
+      playAudioForLine(idx);
+    };
 
     const applyDialogueTheme = (speaker) => {
       const frameEl = this.ui.dialogue.querySelector('.dialogue-frame');
@@ -493,14 +636,34 @@ export class GameScene extends Phaser.Scene {
     };
 
     const restorePortrait = () => {
+      stopVoice();
+      activeSpeaker = null;
+      activeLinePortraits = null;
+      activeLineAudios = null;
       portraitWrap.style.opacity = '0';
       applyDialogueTheme(null);
       this.syncTouchControlsVisibility?.();
     };
 
+    const originalRenderLine = this.ui.renderLine.bind(this.ui);
+    this.ui.renderLine = () => {
+      originalRenderLine();
+      if (activeSpeaker) {
+        updateForCurrentLine();
+      }
+    };
+
     const originalSay = this.ui.say.bind(this.ui);
-    this.ui.say = (speaker, lines, onDone) => {
-      const url = this.ui.portraits?.[speaker];
+    this.ui.say = (
+      speaker,
+      lines,
+      onDone,
+      linePortraits = null,
+      lineAudios = null
+    ) => {
+      activeSpeaker = speaker;
+      activeLinePortraits = linePortraits;
+      activeLineAudios = lineAudios;
       const result = originalSay(speaker, lines, () => {
         restorePortrait();
         if (typeof onDone === 'function') onDone();
@@ -509,12 +672,7 @@ export class GameScene extends Phaser.Scene {
       requestAnimationFrame(() => {
         mountPortrait();
         applyDialogueTheme(speaker);
-        if (url) {
-          portraitImg.src = url;
-          portraitWrap.style.opacity = '1';
-        } else {
-          portraitWrap.style.opacity = '0';
-        }
+        updateForCurrentLine();
         this.syncTouchControlsVisibility?.();
       });
 
@@ -1331,7 +1489,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     const elderLabel = this.add
-      .text(790, 472, '✦ ผู้เฒ่าแห่งแสง ✦', {
+      .text(790, 472, '✦ ลูมิแอร์ · ผู้นำหมู่บ้าน ✦', {
         fontFamily: 'Prompt',
         fontSize: '12px',
         color: '#fff6d6',
@@ -1550,32 +1708,31 @@ export class GameScene extends Phaser.Scene {
   talkElder() {
     if (!this.quests.talkedToElder) {
       this.ui.say(
-        'ผู้เฒ่าแห่งหมู่บ้าน',
-        [
-          'ยินดีต้อนรับ ผู้กอบกู้ ข้ารอเจ้ามานานแล้ว',
-          'สีสันทั้งห้าถูกผนึกไว้ในดินแดนที่ห่างไกล เจ้าต้องฟื้นฟูพลังเหล่านั้น',
-          'ลองกำจัดสไลม์สีหม่นทางทิศตะวันออก แล้วกลับมาหาข้า',
-        ],
+        LUMIERE_SPEAKER_NAME,
+        LUMIERE_OPENING_SCENES.map((s) => s.text),
         () => {
           this.quests.talkedToElder = true;
+          this.subTxt?.setText('รับฟังเรื่องเล่าจากลูมิแอร์แล้ว');
           this.updateQuest();
           this.addExp(20);
-          this.ui.toast('รับภารกิจใหม่: กำจัดสไลม์ 1 ตัว');
+          this.ui.toast('รับฟังเรื่องเล่าจากลูมิแอร์เรียบร้อยแล้ว');
           this.saveGame();
-        }
+        },
+        LUMIERE_OPENING_SCENES.map((s) => s.portraitUrl),
+        LUMIERE_OPENING_SCENES.map((s) => s.audioUrl)
       );
     } else if (this.quests.slimesDefeated < 1) {
       this.ui.say(
-        'ผู้เฒ่าแห่งหมู่บ้าน',
-        'จงระวังตัวด้วย สไลม์อาจดูอ่อนแอ แต่พลังสีหม่นกำลังแพร่กระจาย'
+        LUMIERE_SPEAKER_NAME,
+        LUMIERE_WARN_LINES.map((s) => s.text),
+        undefined,
+        null,
+        LUMIERE_WARN_LINES.map((s) => s.audioUrl)
       );
     } else {
       this.ui.say(
-        'ผู้เฒ่าแห่งหมู่บ้าน',
-        [
-          'เจ้าทำได้แล้ว! สีสันเริ่มกลับคืนสู่หมู่บ้าน',
-          'รับโพชั่นเป็นรางวัล และออกเดินทางสู่ป่าแห่งชีวิต',
-        ],
+        LUMIERE_SPEAKER_NAME,
+        LUMIERE_CLEAR_SCENES.map((s) => s.text),
         () => {
           this.stats.potions += 2;
           this.stats.gold += 30;
@@ -1583,7 +1740,9 @@ export class GameScene extends Phaser.Scene {
           this.updateQuest();
           this.saveGame();
           this.ui.toast('ได้รับโพชั่น 2 ชิ้น และ 30 Gold');
-        }
+        },
+        null,
+        LUMIERE_CLEAR_SCENES.map((s) => s.audioUrl)
       );
     }
   }
@@ -1622,11 +1781,15 @@ export class GameScene extends Phaser.Scene {
   updateQuest() {
     const questLabelEl = document.getElementById('quest-label');
     const questProgressEl = document.getElementById('quest-progress');
-    if (questLabelEl && this.quests?.text) {
-      questLabelEl.textContent = this.quests.text;
+    if (questLabelEl) {
+      questLabelEl.textContent = this.quests.talkedToElder
+        ? this.quests.text || 'สำรวจหมู่บ้านรูบิซ่า'
+        : 'คุยกับ "ลูมิแอร์" ผู้นำหมู่บ้าน';
     }
-    if (questProgressEl && this.quests?.progress) {
-      questProgressEl.textContent = this.quests.progress;
+    if (questProgressEl) {
+      questProgressEl.textContent = this.quests.talkedToElder
+        ? this.quests.progress || 'พร้อมรับภารกิจถัดไป'
+        : '0/1';
     }
   }
 

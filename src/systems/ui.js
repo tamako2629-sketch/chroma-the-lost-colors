@@ -10,6 +10,7 @@ export class UI {
     this.onDone = null;
     this.onDialogueOpen = null;
     this.onDialogueClose = null;
+    this.questHint = 'ภารกิจ: เดินไปคุยกับ "ลูมิแอร์" ผู้นำหมู่บ้านปริซึม';
 
     this.dialogue = document.getElementById("dialogue");
     this.speakerEl = document.getElementById("speaker");
@@ -27,12 +28,15 @@ export class UI {
       }
     });
     document.getElementById("save-btn")?.addEventListener("click", () => {
-      window.chromaGame?.scene?.scenes?.[0]?.saveGame?.();
+      const worldScene =
+        window.chromaGame?.scene?.getScene?.("World") ||
+        window.chromaGame?.scene?.scenes?.[0];
+      worldScene?.saveGame?.();
       this.toast("บันทึกความคืบหน้าแล้ว");
     });
     document.getElementById("help-btn")?.addEventListener("click", () => this.showHelp());
     document.getElementById("quest-btn")?.addEventListener("click", () => {
-      this.toast("ภารกิจ: พบผู้เฒ่าแห่งหมู่บ้าน");
+      this.toast(this.questHint);
     });
 
     window.addEventListener("keydown", (e) => {
@@ -41,6 +45,12 @@ export class UI {
         this.hideBattle();
       }
     });
+  }
+
+  setQuestHint(text) {
+    if (typeof text === "string" && text.trim()) {
+      this.questHint = text.trim();
+    }
   }
 
   say(speaker, lines, onDone = () => {}) {
@@ -136,10 +146,10 @@ export class UI {
     this.say(
       "วิธีเล่น",
       [
-        "ใช้ WASD หรือปุ่มลูกศรเพื่อเดินสำรวจ",
-        "เข้าใกล้ NPC แล้วกด E เพื่อพูดคุย รับภารกิจ และเรียนรู้เรื่องราว",
-        "กด Space เพื่อท้าต่อสู้กับสไลม์ เมื่อใช้สกิลแสงต้องตอบคำถามให้ถูกต้อง",
-        "ทำภารกิจและตอบคำถามเพื่อรับ EXP เพิ่มเลเวล แล้วกลับมาฟื้นฟูสีสันให้โลก",
+        "ใช้ WASD หรือปุ่มลูกศร (หรือปุ่มทิศทางบนจอ) เพื่อเดินสำรวจหมู่บ้าน",
+        'เข้าใกล้ "ลูมิแอร์" แล้วกด E (หรือปุ่มคุย) เพื่อรับฟังเรื่องเล่าและคำแนะนำ',
+        "เดินสำรวจรอบหมู่บ้านเพื่อพบสไลม์และรับมือกับการต่อสู้",
+        "ทำภารกิจและเก็บ EXP เพื่อเพิ่มเลเวล แล้วกลับมาฟื้นฟูสีสันให้โลก Chroma",
       ],
       () => {}
     );
