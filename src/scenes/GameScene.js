@@ -2,6 +2,7 @@ import { PlayerSystem } from '../systems/player.js';
 import { QuestSystem } from '../systems/quest.js';
 import { BattleSystem } from '../systems/battle.js';
 import { SaveSystem } from '../systems/save.js';
+import { ZaniteBossSystem } from '../systems/zanite_boss.js';
 
 const ELDER_SPRITE_URL =
   'https://lh3.googleusercontent.com/d/1mjYUqBRj7a0OCstUtNEau-Dmx9NteRmu';
@@ -9,8 +10,15 @@ const ELDER_PORTRAIT_URL =
   'https://lh3.googleusercontent.com/d/1fqe51kHL_Xadvk_oZHs1An6oUnDR3I3O';
 const ELDER_FRAME_URL =
   'https://lh3.googleusercontent.com/d/1CWsSbBdhMVjZ88YOPOberSQ3QMP7A-Et';
+  const FLAMIE_SPRITE_URL =
+  'https://lh3.googleusercontent.com/d/1xsXjjwhomwbo0L1tdVu4U00u2QeQh0et';
+const LUNARIS_SPRITE_URL =
+  'https://lh3.googleusercontent.com/d/1jw8CBvKu26BWmHqXcwZT9QixNb1hq_xa';
 
 const LUMIERE_SPEAKER_NAME = 'ลูมิแอร์';
+const FLAMIE_SPEAKER_NAME = 'เฟลมมี่';
+const LUNARIS_SPEAKER_NAME = 'ลูนาริส';
+const TWINS_SPEAKER_NAME = 'เฟลมมี่ & ลูนาริส';
 
 // ปรับ AUDIO_BASE_PATH ให้ตรงกับโฟลเดอร์ที่เก็บไฟล์ .mp3 (เช่น './', '/', './audio/', '/assets/audio/')
 const AUDIO_BASE_PATH = './';
@@ -47,15 +55,262 @@ const LUMIERE_WARN_LINES = [
 
 const LUMIERE_CLEAR_SCENES = [
   {
-    text: 'เจ้าทำได้แล้ว! สีสันเริ่มกลับคืนสู่หมู่บ้าน',
+    text: 'เจ้าทำได้แล้ว! สีสันเริ่มกลับคืนสู่หมู่บ้านรูบิซ่า',
     audioUrl: `${AUDIO_BASE_PATH}lumiere_clear_1.mp3`,
   },
   {
-    text: 'รับโพชั่นเป็นรางวัล และออกเดินทางสู่ป่าแห่งชีวิต',
+    text: 'รับโพชั่นเป็นรางวัล และลองเดินไปทางตะวันออกของหมู่บ้าน เพื่อพบกับฝาแฝด "เฟลมมี่" กับ "ลูนาริส" พวกเขาจะสอนเรื่องสีโทนร้อนและโทนเย็นให้เจ้าเอง',
     audioUrl: `${AUDIO_BASE_PATH}lumiere_clear_2.mp3`,
   },
 ];
 
+const TWINS_PORTRAITS = {
+  // ซีนที่ 1: ยังไม่ผ่านเควสต์ลูมิแอร์ (แยกตามตัวที่เข้าไปคุย)
+  preQuestFlamie: 'https://lh3.googleusercontent.com/d/1AY5HAgWd6fczU7VYecLPZS703efwMFwm',
+  preQuestLunaris: 'https://lh3.googleusercontent.com/d/1VaeYtsnFU42vO6v1Vg7StNoJtjceQWZ8',
+
+  // ซีนที่ 2: รับเควสต์ย่อยที่ 1 (3 ประโยค)
+  accept1: 'https://lh3.googleusercontent.com/d/1aTyO-UftDvS7YTs32-4MISkmyaI3Jmy1',
+  accept2: 'https://lh3.googleusercontent.com/d/11xt95UDUTwYEcwAgx_2uapqrxNQaVL44',
+  accept3: 'https://lh3.googleusercontent.com/d/1y_RZ1DnAwwBeStX_WTDKAW258R9V5wzt',
+
+  // ซีนที่ 3: เก็บไอเท็มยังไม่ครบ (2 ประโยค)
+  incomplete1: 'https://lh3.googleusercontent.com/d/1qshsDzOHArdrtpvgXMBXOcwGjWAkHXTv',
+  incomplete2: 'https://lh3.googleusercontent.com/d/1yyFM3l10mLNthaFu3Y1ldX7sTLUuCfP2',
+
+  // ซีนที่ 4: ส่งเควสต์ย่อยที่ 1 สำเร็จ (2 ประโยค) + หลังจบเควสต์ (1 ประโยค)
+  complete1: 'https://lh3.googleusercontent.com/d/1oaOrmn8S_vmH25bTzZ7To2JQ9e2pHIGj',
+  complete2: 'https://lh3.googleusercontent.com/d/1CpUH1eB8bzozLM2TnN9Tj2A7NcdF0gPW',
+  postComplete: 'https://lh3.googleusercontent.com/d/1y_RZ1DnAwwBeStX_WTDKAW258R9V5wzt',
+};
+const ROMAN_SPEAKER_NAME = 'โรแมน';
+const ROMAN_POS = { x: 1180, y: 980 };
+
+// ใส่ลิงก์รูป/เสียงของโรแมนได้ตามต้องการ (เว้นว่างหรือเปลี่ยนทีหลังได้)
+const ROMAN_SPRITE_URL =
+  'https://lh3.googleusercontent.com/d/1wU7l5PKXdaIkaC8a1mtId7dycRzE4gyv';
+const ROMAN_PORTRAIT_URL = '';
+
+const SUBQUEST2_FEELING_SPOTS = [
+  {
+    id: 'feel_red',
+    name: 'ป้ายแห่งเปลวเพลิงแดง',
+    title: 'ความรู้สึกของสีแดง',
+    x: 685,
+    y: 475,
+    fillColor: 0xff5964,
+    glowColor: 0xff9aa2,
+    lines: [
+      'เมื่อมองสีแดงอย่างช้าๆ หลายคนมักรู้สึกถึงความอบอุ่นที่แล่นวาบขึ้นมาในอก เหมือนแสงไฟเล็กๆ ที่ช่วยปลุกหัวใจที่กำลังง่วงเหงาให้ตื่นตัวและมีชีวิตชีวาขึ้นมาอีกครั้ง',
+      'ในยามที่เราต้องการกำลังใจ ความกล้าหาญ หรือความมุ่งมั่นที่จะก้าวไปข้างหน้า สีแดงมักเป็นเหมือนแรงผลักดันนุ่มๆ ที่บอกกับเราว่าเรายังมีไฟอยู่ในตัวเสมอ',
+      'อย่างไรก็ตาม หากสีแดงแรงหรือเข้มจัดเกินไปในพื้นที่แคบๆ ก็อาจทำให้รู้สึกเร่งรีบหรือตึงเครียดได้เช่นกัน การสัมผัสความรู้สึกของสีอย่างพอดีจึงช่วยให้เราเข้าใจอารมณ์ตัวเองได้ลึกซึ้งขึ้น',
+    ],
+  },
+  {
+    id: 'feel_orange',
+    name: 'ป้ายแห่งแสงอรุณส้ม',
+    title: 'ความรู้สึกของสีส้ม',
+    x: 1575,
+    y: 505,
+    fillColor: 0xff9f43,
+    glowColor: 0xffcf99,
+    lines: [
+      'สีส้มให้ความรู้สึกอบอุ่น อ่อนโยน และเป็นมิตรคล้ายแสงแดดยามเช้าที่ส่องกระทบผิวน้ำ ไม่ร้อนแรงจนบาดตา แต่กลับชวนให้รู้สึกสบายใจและอยากยิ้มรับวันใหม่อย่างอ่อนโยน',
+      'ผู้คนมักรู้สึกผูกพันและเปิดใจได้ง่ายขึ้นเมื่ออยู่ในบรรยากาศที่มีสีส้มเจืออยู่ เพราะสีนี้สื่อถึงความร่าเริง ความกระตือรือร้น และมิตรภาพที่เข้าถึงได้ง่าย',
+      'เมื่อหัวใจรู้สึกโดดเดี่ยวหรือขาดความสดใส ลองนึกถึงสีส้มที่ละมุนตา สีนี้จะช่วยเติมความมีชีวิตชีวาอย่างเป็นกันเองโดยไม่ทำให้รู้สึกกดดันจนเกินไป',
+    ],
+  },
+  {
+    id: 'feel_yellow',
+    name: 'ป้ายแห่งแสงตะวันเหลือง',
+    title: 'ความรู้สึกของสีเหลือง',
+    x: 885,
+    y: 1105,
+    fillColor: 0xffe047,
+    glowColor: 0xfff3a8,
+    lines: [
+      'สีเหลืองเปรียบเสมือนแสงสว่างที่ส่องลอดผ่านก้อนเมฆ ทำให้บรรยากาศรอบตัวดูสว่างไสว เบาสบาย และเปี่ยมไปด้วยความหวังและความคิดสร้างสรรค์',
+      'เวลาที่เรากำลังมองหาไอเดียใหม่ๆ หรืออยากให้วันธรรมดาดูน่าสนใจขึ้น สีเหลืองมักช่วยปลุกความสดใสและรอยยิ้มเล็กๆ ให้เกิดขึ้นในใจได้อย่างเป็นธรรมชาติ',
+      'ความรู้สึกของสีเหลืองจึงเหมือนคำทักทายที่สดใสในยามเช้า ช่วยให้ใจที่หม่นหมองค่อยๆ คลายปมและมองเห็นมุมที่สว่างขึ้นได้ทีละน้อย',
+    ],
+  },
+  {
+    id: 'feel_blue',
+    name: 'ป้ายแห่งสายลมฟ้าคราม',
+    title: 'ความรู้สึกของสีฟ้าและน้ำเงิน',
+    x: 1095,
+    y: 345,
+    fillColor: 0x4da6ff,
+    glowColor: 0xa6d5ff,
+    lines: [
+      'เมื่อเงยหน้ามองท้องฟ้าสีฟ้าหรือผืนน้ำสีคราม ใจที่กำลังว้าวุ่นมักจะค่อยๆ ช้าลงและสงบนิ่งขึ้น เหมือนได้สูดลมหายใจลึกๆ ท่ามกลางพื้นที่กว้างใหญ่ที่โล่งโปร่ง',
+      'สีฟ้าและสีน้ำเงินมักเชื่อมโยงกับความสงบ ความไว้วางใจ และความมั่นคงทางใจ ทำให้เรารู้สึกปลอดภัยและมีสมาธิในการคิดทบทวนเรื่องราวต่างๆ ได้อย่างชัดเจน',
+      'ในวันที่รู้สึกสับสนหรือเหนื่อยล้าจากเสียงรอบข้าง การอยู่กับสีฟ้า-น้ำเงินจะช่วยให้หัวใจได้พักและกลับมามีความสมดุลอีกครั้ง',
+    ],
+  },
+  {
+    id: 'feel_green',
+    name: 'ป้ายแห่งใบไม้เขียวชอุ่ม',
+    title: 'ความรู้สึกของสีเขียว',
+    x: 525,
+    y: 650,
+    fillColor: 0x3dd598,
+    glowColor: 0x9ef5d0,
+    lines: [
+      'สีเขียวคือสีแห่งธรรมชาติและชีวิตที่เติบโตอย่างต่อเนื่อง เมื่อสายตาได้สัมผัสสีเขียว ความล้าทางสายตาและใจมักจะคลายตัวลงอย่างนุ่มนวล',
+      'ความรู้สึกหลักของสีเขียวคือความร่มเย็น ผ่อนคลาย และสมดุล เหมือนได้เดินเล่นใต้ร่มไม้ใหญ่ในวันที่อากาศกำลังพอดี ไม่รีบร้อนและไม่วุ่นวาย',
+      'สำหรับคนที่ต้องการฟื้นฟูพลังใจอย่างค่อยเป็นค่อยไป สีเขียวเป็นเหมือนเพื่อนที่คอยปลอบโยนและช่วยให้ทุกอย่างกลับคืนสู่จังหวะที่เป็นธรรมชาติ',
+    ],
+  },
+  {
+    id: 'feel_purple',
+    name: 'ป้ายแห่งสนธยาม่วงละมุน',
+    title: 'ความรู้สึกของสีม่วง',
+    x: 645,
+    y: 1230,
+    fillColor: 0xa87ffb,
+    glowColor: 0xd8c2ff,
+    lines: [
+      'สีม่วงมักปรากฏในยามเย็นหรือช่วงเวลาที่แสงวันกำลังเปลี่ยนผ่าน ให้ความรู้สึกนุ่มลึก สงบละมุน และชวนให้จินตนาการโลดแล่นไปอย่างมีเสน่ห์',
+      'ผู้คนจำนวนไม่น้อยรู้สึกว่าสีม่วงช่วยเชื่อมโยงอารมณ์เข้ากับความละเมียดละไม ความคิดคำนึง และความสงบเงียบที่ลึกซึ้งภายในใจ',
+      'เมื่อได้ลองซึมซับสีม่วงอย่างตั้งใจ จะพบว่าความนุ่มนวลของมันช่วยให้เราได้อยู่กับตัวเองอย่างอ่อนโยนและเข้าใจความรู้สึกที่ซ่อนอยู่ได้ดีขึ้น',
+    ],
+  },
+];
+const SUBQUEST1_COLOR_ITEMS = [
+  {
+    id: 'warm_red',
+    tone: 'warm',
+    name: 'ผลึกแดงเพลิง',
+    colorName: 'สีแดง (Red)',
+    x: 615,
+    y: 440,
+    fillColor: 0xff5964,
+    glowColor: 0xff9aa2,
+    lesson:
+      'ได้ "ผลึกแดงเพลิง" แล้ว! สีแดงอยู่ในวรรณะร้อน — สดใส โดดเด่น และปลุกพลังความตื่นเต้นได้ดีสุดๆ!',
+  },
+  {
+    id: 'warm_orange',
+    tone: 'warm',
+    name: 'เกสรส้มสุก',
+    colorName: 'สีส้ม (Orange)',
+    x: 1660,
+    y: 545,
+    fillColor: 0xff9f43,
+    glowColor: 0xffcf99,
+    lesson:
+      'จับ "เกสรส้มสุก" ได้แล้ว! สีส้มเป็นสีวรรณะร้อนที่ทั้งอบอุ่น ร่าเริง และดูเป็นกันเองแบบสุดๆ!',
+  },
+  {
+    id: 'warm_yellow',
+    tone: 'warm',
+    name: 'กลีบเหลืองอร่าม',
+    colorName: 'สีเหลือง (Yellow)',
+    x: 920,
+    y: 1165,
+    fillColor: 0xffe047,
+    glowColor: 0xfff3a8,
+    lesson:
+      'เยี่ยมเลย! "กลีบเหลืองอร่าม" คือสีวรรณะร้อนที่สว่างสดใส สื่อถึงความร่าเริงและพลังบวกเต็มเปี่ยม!',
+  },
+  {
+    id: 'cool_blue',
+    tone: 'cool',
+    name: 'หยดน้ำฟ้าใส',
+    colorName: 'สีฟ้า-น้ำเงิน (Blue)',
+    x: 1120,
+    y: 355,
+    fillColor: 0x4da6ff,
+    glowColor: 0xa6d5ff,
+    lesson:
+      'เก็บ "หยดน้ำฟ้าใส" ได้แล้วล่ะ~ สีฟ้ากับสีน้ำเงินอยู่ในวรรณะเย็น ให้ความรู้สึกสงบ โปร่งโล่ง แล้วก็น่าเชื่อถือนะ~',
+  },
+  {
+    id: 'cool_green',
+    tone: 'cool',
+    name: 'ใบไม้เขียวมรกต',
+    colorName: 'สีเขียว (Green)',
+    x: 335,
+    y: 545,
+    fillColor: 0x3dd598,
+    glowColor: 0x9ef5d0,
+    lesson:
+      'ได้ "ใบไม้เขียวมรกต" แล้วนะ~ สีเขียวอยู่ในวรรณะเย็น ให้ความรู้สึกผ่อนคลาย สบายตา แล้วก็เป็นธรรมชาติ~',
+  },
+  {
+    id: 'cool_purple',
+    tone: 'cool',
+    name: 'กลีบม่วงละมุน',
+    colorName: 'สีม่วง (Purple)',
+    x: 410,
+    y: 745,
+    fillColor: 0xa87ffb,
+    glowColor: 0xd8c2ff,
+    lesson:
+      'แล้วก็นี่ "กลีบม่วงละมุน"~ สีม่วงในโทนเย็นให้ความรู้สึกนุ่มลึก ละมุน แล้วก็สงบชวนฝันน้า~',
+  },
+];
+const SUBQUEST3_HARMONY_SHRINES = [
+  {
+    id: 'harmony_north_west',
+    name: 'แท่นคริสตัลแห่งแสงอุ่น (ตะวันตกเฉียงเหนือ)',
+    title: 'หลักการจัดสมดุลสี 70 : 30',
+    x: 420,
+    y: 350,
+    primaryColor: 0x4da6ff, // สีหลักโทนเย็น 70%
+    accentColor: 0xff9f43,  // สีเน้นโทนร้อน 30%
+    lines: [
+      'คริสตัลส่องแสงสองสีสลับกันอย่างลงตัว: พื้นที่สีฟ้าสงบ 70% โอบล้อมจุดสีส้มอบอุ่น 30%',
+      'เคล็ดลับของความสมดุล: หากใช้สีโทนร้อนและโทนเย็นในปริมาณเท่ากัน (50:50) ดวงตาจะรู้สึกสับสนและแย่งจุดเด่นกัน',
+      'การกำหนด "สีหลัก" 70% และ "สีเน้น" 30% จะช่วยให้ภาพรวมมีเอกภาพและน่ามองยิ่งขึ้น!',
+    ],
+  },
+  {
+    id: 'harmony_north_east',
+    name: 'แท่นคริสตัลคู่ตรงข้าม (ตะวันออกเฉียงเหนือ)',
+    title: 'พลังของสีคู่ตรงข้าม (Complementary)',
+    x: 1680,
+    y: 310,
+    primaryColor: 0x3dd598, // เขียว
+    accentColor: 0xff5964,  // แดง
+    lines: [
+      'แท่นศิลานี้เปล่งประกายสีเขียวชอุ่มตัดกับผลึกสีแดงสดอย่างโดดเด่น',
+      'สีคู่ตรงข้าม เช่น แดง-เขียว หรือ น้ำเงิน-ส้ม จะช่วยขับเน้นซึ่งกันและกันให้ดูมีพลังสูงสุด',
+      'เทคนิคสำคัญคือลดความสดหรือพื้นที่ของสีใดสีหนึ่งลง เพื่อไม่ให้เกิดความรู้สึกขัดแย้งรุนแรงจนเกินไป',
+    ],
+  },
+  {
+    id: 'harmony_south_west',
+    name: 'แท่นคริสตัลกลมกลืน (ตะวันตกเฉียงใต้)',
+    title: 'สีข้างเคียง (Analogous Harmony)',
+    x: 340,
+    y: 1210,
+    primaryColor: 0xffe047, // เหลือง
+    accentColor: 0xff9f43,  // ส้ม
+    lines: [
+      'แสงสีเหลืองนวลไหลรวมเข้ากับสีส้มละมุนได้อย่างเป็นธรรมชาติไร้รอยต่อ',
+      'การใช้สีที่อยู่ติดกันในวงจรสี (เช่น เหลือง-ส้ม-แดง หรือ ฟ้า-เขียว) จะสร้างบรรยากาศที่กลมกลืนและผ่อนคลายสายตา',
+      'เหมาะสำหรับการสร้างอารมณ์ที่ต่อเนื่องและนุ่มนวลให้กับพื้นที่หรือเรื่องราว',
+    ],
+  },
+  {
+    id: 'harmony_south_east',
+    name: 'แท่นคริสตัลเอกภาพ (ตะวันออกเฉียงใต้)',
+    title: 'จุดรวมสายตาของหมู่บ้านรูบิซ่า',
+    x: 1660,
+    y: 1240,
+    primaryColor: 0xa87ffb, // ม่วง
+    accentColor: 0xffe047,  // เหลือง
+    lines: [
+      'ผลึกสีม่วงลึกลับส่องประกายรับกับแสงสีเหลืองทองตรงใจกลางแท่นบูชา',
+      'เมื่อเข้าใจทั้ง "วรรณะสี" "ความรู้สึกของสี" และ "ความสมดุล" แล้ว สีสันทั้งหมดในหมู่บ้านรูบิซ่าก็พร้อมจะตื่นขึ้นอย่างสมบูรณ์!',
+      'คริสตัลทั้ง 4 ทิศเชื่อมต่อพลังงานเข้าด้วยกันแล้ว รีบกลับไปรายงานลูมิแอร์ได้เลย!',
+    ],
+  },
+];
+
+const VILLAGE_EXIT_GATE_POS = { x: 2110, y: 550 };
 function resolveAudioUrl(url) {
   if (!url || typeof url !== 'string') return '';
   const clean = url.trim();
@@ -93,7 +348,15 @@ export class GameScene extends Phaser.Scene {
     if (ELDER_SPRITE_URL && !this.textures.exists('npc_elder_external')) {
       this.load.image('npc_elder_external', ELDER_SPRITE_URL);
     }
-
+    if (FLAMIE_SPRITE_URL && !this.textures.exists('npc_flamie_external')) {
+    this.load.image('npc_flamie_external', FLAMIE_SPRITE_URL);
+    }
+    if (LUNARIS_SPRITE_URL && !this.textures.exists('npc_lunaris_external')) {
+      this.load.image('npc_lunaris_external', LUNARIS_SPRITE_URL);
+    }
+    if (ROMAN_SPRITE_URL && !this.textures.exists('npc_roman_external')) {
+      this.load.image('npc_roman_external', ROMAN_SPRITE_URL);
+    }
     this.load.on('loaderror', (file) => {
       console.warn('โหลดไฟล์ไม่สำเร็จ (ใช้กราฟิกสำรองแทน):', file.key);
     });
@@ -111,18 +374,21 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.setRoundPixels(true);
       this.cameras.main.setZoom(1);
       this.cameras.main.fadeIn(160, 0, 0, 0);
-
-      ['tx_woods_16', 'npc_elder_external'].forEach((k) => {
+      this.cameras.main.resetFX();
+      this.cameras.main.setAlpha(1);
+      this.cameras.main.setVisible(true);
+      this.scale.refresh();
+      [
+        'tx_woods_16',
+        'npc_elder_external',
+        'npc_flamie_external',
+        'npc_lunaris_external',
+        'npc_roman_external',
+      ].forEach((k) => {
         if (this.textures.exists(k)) {
           this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
         }
       });
-
-      this.drawWorld();
-
-      const hudEl = document.querySelector('.hud');
-      if (hudEl) hudEl.style.display = '';
-
       const saved = this.saveSystem.load() || {};
       this.selectedCharacter =
         saved.character ||
@@ -135,9 +401,58 @@ export class GameScene extends Phaser.Scene {
       }
 
       this.quests = new QuestSystem();
+      this.quests.lumierePassedToTwins = false;
+      this.quests.subQuest1Accepted = false;
+      this.quests.subQuest1Completed = false;
+      this.quests.collectedColorItems = [];
+      this.quests.subQuest2Unlocked = false;
+      this.quests.subQuest2Accepted = false;
+      this.quests.subQuest2Completed = false;
+      this.quests.exploredColorSpots = [];
+      this.quests.romanIntroShown = false;
+      this.quests.subQuest3Unlocked = false;
+      this.quests.subQuest3Accepted = false;
+      this.quests.subQuest3Completed = false;
+      this.quests.activatedHarmonyShrines = [];
+      this.quests.lumiereQuest3IntroShown = false;
+      this.quests.zaniteDefeated = false;
+      this.quests.zaniteSpawned = false;
       if (saved.quests && typeof saved.quests === 'object') {
         Object.assign(this.quests, saved.quests);
+        if (!this.quests.talkedToElder || (this.quests.slimesDefeated || 0) < 1) {
+          this.quests.lumierePassedToTwins = false;
+          this.quests.subQuest1Accepted = false;
+          this.quests.subQuest1Completed = false;
+        }
+        if (!Array.isArray(this.quests.collectedColorItems)) {
+          this.quests.collectedColorItems = [];
+        }
+        if (!Array.isArray(this.quests.exploredColorSpots)) {
+          this.quests.exploredColorSpots = [];
+        }
+        if (!Array.isArray(this.quests.activatedHarmonyShrines)) {
+          this.quests.activatedHarmonyShrines = [];
+        }
+        if (!this.quests.subQuest1Completed) {
+          this.quests.subQuest2Unlocked = false;
+          this.quests.subQuest2Accepted = false;
+          this.quests.subQuest2Completed = false;
+        }
+        if (!this.quests.subQuest2Completed) {
+          this.quests.subQuest3Unlocked = false;
+          this.quests.subQuest3Accepted = false;
+          this.quests.subQuest3Completed = false;
+        }
+        if (!this.quests.subQuest3Completed) {
+          this.quests.zaniteSpawned = false;
+          this.quests.zaniteDefeated = false;
+        }
       }
+
+      this.drawWorld();
+
+      const hudEl = document.querySelector('.hud');
+      if (hudEl) hudEl.style.display = '';
 
       const startX = Math.round(this.sanitizeCoord(saved.x, 480, 60, 2140));
       const startY = Math.round(this.sanitizeCoord(saved.y, 330, 60, 1540));
@@ -173,7 +488,11 @@ export class GameScene extends Phaser.Scene {
       this.setupDialoguePortraitSystem();
       this.setupTouchControls();
       this.battle = new BattleSystem(this);
+      this.zaniteBoss = new ZaniteBossSystem(this);
       this.nearby = null;
+      this.nearbyItem = null;
+      this.nearbySpot = null;
+      this.nearbyShrine = null;
       this.interactCooldown = 0;
 
       const dpr = Math.max(window.devicePixelRatio || 1, 2);
@@ -191,25 +510,33 @@ export class GameScene extends Phaser.Scene {
       titleTxt.setResolution?.(dpr);
 
       this.subTxt = this.add
-        .text(
-          28,
-          52,
-          this.quests.talkedToElder
-            ? 'รับฟังเรื่องเล่าจากลูมิแอร์แล้ว'
-            : 'เดินไปคุยกับ "ลูมิแอร์" ผู้นำหมู่บ้าน',
-          {
-            fontFamily: 'Prompt',
-            fontSize: '11px',
-            color: '#ffffff',
-            stroke: '#587d64',
-            strokeThickness: 3,
-          }
-        )
+        .text(28, 52, '', {
+          fontFamily: 'Prompt',
+          fontSize: '11px',
+          color: '#ffffff',
+          stroke: '#587d64',
+          strokeThickness: 3,
+        })
         .setScrollFactor(0)
         .setDepth(50);
       this.subTxt.setResolution?.(dpr);
 
+      this.interactHintTxt = this.add
+        .text(0, 0, '', {
+          fontFamily: 'Prompt',
+          fontSize: '11px',
+          color: '#fff9db',
+          backgroundColor: 'rgba(34, 22, 54, 0.82)',
+          padding: { x: 8, y: 4 },
+        })
+        .setOrigin(0.5)
+        .setDepth(60)
+        .setVisible(false);
+      this.interactHintTxt.setResolution?.(dpr);
+
       this.refreshHUD();
+      this.syncSubQuest1ItemsVisibility();
+      this.syncSubQuest3Visibility();
       this.updateQuest();
 
       this.introSeen = Boolean(saved.introSeen);
@@ -438,6 +765,7 @@ export class GameScene extends Phaser.Scene {
       ELDER_PORTRAIT_URL,
       ELDER_FRAME_URL,
       ...LUMIERE_OPENING_SCENES.map((s) => s.portraitUrl),
+      ...Object.values(TWINS_PORTRAITS),
     ];
     preloadUrls.forEach((url) => {
       if (url) {
@@ -843,7 +1171,7 @@ export class GameScene extends Phaser.Scene {
         <button type="button" class="chroma-pad-btn chroma-btn-down" data-dir="down" aria-label="เดินลง">▼</button>
       </div>
       <div class="chroma-action-pad" aria-label="ปุ่มแอ็กชัน">
-        <button type="button" class="chroma-act-btn" data-action="e" aria-label="ปุ่ม E คุยหรือตรวจสอบ"><b>E</b><span>คุย</span></button>
+        <button type="button" class="chroma-act-btn" data-action="e" aria-label="ปุ่ม E คุยหรือเก็บไอเท็ม"><b>E</b><span>คุย/เก็บ</span></button>
         <button type="button" class="chroma-act-btn space-btn" data-action="space" aria-label="ปุ่ม Space โจมตี"><b>Space</b><span>โจมตี</span></button>
       </div>
     `;
@@ -963,6 +1291,9 @@ export class GameScene extends Phaser.Scene {
     });
 
     window.addEventListener('blur', () => {
+      this._releaseAllTouchPointers = () => {
+        Array.from(activePointers.keys()).forEach((id) => releasePointer(id));
+      };
       Array.from(activePointers.keys()).forEach((id) => releasePointer(id));
     });
   }
@@ -1055,6 +1386,107 @@ export class GameScene extends Phaser.Scene {
     return key;
   }
 
+  createTwinTexture(type) {
+    const extKey =
+    type === 'warm' ? 'npc_flamie_external' : 'npc_lunaris_external';
+  if (this.textures.exists(extKey)) {
+    const extTex = this.textures.get(extKey);
+    const img = extTex?.getSourceImage?.();
+    if (img && img.width > 0 && img.height > 0) {
+      const sharpKey = `${extKey}_sharp_v1`;
+      if (this.textures.exists(sharpKey)) {
+        return { key: sharpKey, isExternal: true };
+      }
+      const targetH = 112;
+      const targetW = Math.max(
+        1,
+        Math.round((img.width / img.height) * targetH)
+      );
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+
+      const sharpTex = this.textures.addCanvas(sharpKey, canvas);
+        sharpTex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        return { key: sharpKey, isExternal: true };
+      }
+    }
+
+    const key = `npc_twin_${type}_16bit_v1`;
+    if (this.textures.exists(key)) return { key, isExternal: false };
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 36;
+    canvas.height = 42;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const px = (x, y, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    };
+
+    const isWarm = type === 'warm';
+    const hairMain = isWarm ? '#ff7b54' : '#5aa9e6';
+    const hairDark = isWarm ? '#c94a28' : '#2f6ea3';
+    const hairLight = isWarm ? '#ffd166' : '#b8e0ff';
+    const robeMain = isWarm ? '#ff9f43' : '#4d7cff';
+    const robeTrim = isWarm ? '#fff099' : '#c9f0ff';
+
+    px(9, 38, 18, 3, 'rgba(60, 48, 36, 0.35)');
+    px(10, 21, 16, 16, robeMain);
+    px(12, 22, 12, 14, robeTrim);
+    px(14, 24, 8, 11, robeMain);
+    px(8, 22, 3, 9, robeMain);
+    px(25, 22, 3, 9, robeMain);
+    px(8, 30, 3, 2, '#fae0ca');
+    px(25, 30, 3, 2, '#fae0ca');
+    px(11, 8, 14, 13, hairDark);
+    px(12, 9, 12, 11, '#fae0ca');
+    px(10, 5, 16, 6, hairMain);
+    px(12, 6, 12, 2, hairLight);
+    px(9, 8, 3, 10, hairMain);
+    px(24, 8, 3, 10, hairMain);
+    px(14, 14, 2, 2, isWarm ? '#b5381b' : '#1d4ed8');
+    px(20, 14, 2, 2, isWarm ? '#b5381b' : '#1d4ed8');
+    px(13, 37, 4, 3, '#3b2c47');
+    px(19, 37, 4, 3, '#3b2c47');
+
+    const tex = this.textures.addCanvas(key, canvas);
+    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    return { key, isExternal: false };
+  }
+  createRomanTexture() {
+    if (this.textures.exists('npc_roman_external')) {
+      const extTex = this.textures.get('npc_roman_external');
+      const img = extTex?.getSourceImage?.();
+      if (img && img.width > 0 && img.height > 0) {
+        const sharpKey = 'npc_roman_external_sharp_v1';
+        if (this.textures.exists(sharpKey)) {
+          return { key: sharpKey, isExternal: true };
+        }
+        const targetH = 112;
+        const targetW = Math.max(
+          1,
+          Math.round((img.width / img.height) * targetH)
+        );
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        const sharpTex = this.textures.addCanvas(sharpKey, canvas);
+        sharpTex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        return { key: sharpKey, isExternal: true };
+      }
+    }
+    return { key: null, isExternal: false };
+  }
   createElderTexture() {
     if (this.textures.exists('npc_elder_external')) {
       const extTex = this.textures.get('npc_elder_external');
@@ -1388,6 +1820,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   drawWorld() {
+    const dpr = Math.max(window.devicePixelRatio || 1, 2);
     const g = this.add.graphics().setDepth(0);
 
     g.fillStyle(0x88d482, 1);
@@ -1498,16 +1931,393 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(9);
-    elderLabel.setResolution?.(Math.max(window.devicePixelRatio || 1, 2));
+    elderLabel.setResolution?.(dpr);
 
+    // ฝาแฝดโทนร้อน-โทนเย็น: เฟลมมี่ และ ลูนาริส
+    const flamieInfo = this.createTwinTexture('warm');
+    const lunarisInfo = this.createTwinTexture('cool');
+    
+    this.flamie = this.add
+      .image(1340, 515, flamieInfo.key)
+      .setOrigin(0.5, 0.65)
+      .setDepth(8);
+    if (flamieInfo.isExternal) this.flamie.setScale(0.45);
+    
+    this.lunaris = this.add
+      .image(1395, 515, lunarisInfo.key)
+      .setOrigin(0.5, 0.65)
+      .setDepth(8);
+    if (lunarisInfo.isExternal) this.lunaris.setScale(0.45);
+
+    this.tweens.add({
+      targets: [this.flamie, this.lunaris],
+      y: 512,
+      duration: 1650,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    const flamieLabel = this.add
+      .text(1340, 476, 'เฟลมมี่', {
+        fontFamily: 'Prompt',
+        fontSize: '11px',
+        color: '#ffe0b5',
+        stroke: '#7a2e18',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(9);
+    flamieLabel.setResolution?.(dpr);
+
+    const lunarisLabel = this.add
+      .text(1395, 476, 'ลูนาริส', {
+        fontFamily: 'Prompt',
+        fontSize: '11px',
+        color: '#ccebff',
+        stroke: '#1e3f73',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(9);
+    lunarisLabel.setResolution?.(dpr);
+
+    // ไอเท็มสีโทนร้อน-โทนเย็นตามจุดต่างๆ ในหมู่บ้านรูบิซ่า (สำหรับเควสต์ย่อยที่ 1)
+   // ไอเท็มสีโทนร้อน-โทนเย็นตามจุดต่างๆ ในหมู่บ้านรูบิซ่า (สำหรับเควสต์ย่อยที่ 1)
+  this.colorItemNodes = [];
+  const canShowSubQuest1Items = Boolean(this.quests.lumierePassedToTwins);
+  for (const item of SUBQUEST1_COLOR_ITEMS) {
+    const alreadyCollected = this.quests.collectedColorItems.includes(item.id);
+    const shouldShow = canShowSubQuest1Items && !alreadyCollected;
+    const glow = this.add
+      .circle(item.x, item.y, 14, item.glowColor, 0.35)
+      .setDepth(7)
+      .setVisible(shouldShow);
+    const gem = this.add
+      .star(item.x, item.y, 5, 5, 10, item.fillColor, 1)
+      .setStrokeStyle(1.5, 0xffffff)
+      .setDepth(8)
+      .setVisible(shouldShow);
+    const tag = this.add
+      .text(item.x, item.y - 18, item.name, {
+        fontFamily: 'Prompt',
+        fontSize: '10px',
+        color: '#ffffff',
+        stroke: item.tone === 'warm' ? '#7a2e18' : '#1e3f73',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(9)
+      .setVisible(shouldShow);
+    tag.setResolution?.(dpr);
+
+      this.tweens.add({
+        targets: [gem, glow],
+        y: item.y - 4,
+        duration: 1400,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
+      this.colorItemNodes.push({ ...item, glow, gem, tag });
+    }
+// โรแมน (เควสต์ย่อยที่ 2: ซ่อนอยู่จนกว่าจะทำเควสต์ของฝาแฝดเสร็จ)
+// โรแมน: ปรากฏเฉพาะช่วงเควสต์ย่อยที่ 2 และหายไปเมื่อเข้าสู่ช่วงบอสซาไนทหรือปราบได้แล้ว
+    // โรแมน: ปรากฏเฉพาะช่วงเควสต์ย่อยที่ 2 และหายไปเมื่อเข้าสู่ช่วงบอสซาไนทหรือปราบได้แล้ว
+    const canShowRoman =
+      Boolean(this.quests.subQuest2Unlocked) &&
+      !Boolean(this.quests.subQuest3Completed) &&
+      !Boolean(this.quests.zaniteSpawned) &&
+      !Boolean(this.quests.zaniteDefeated);
+    const romanInfo = this.createRomanTexture();
+
+    if (romanInfo.isExternal && romanInfo.key) {
+      this.roman = this.add
+        .image(ROMAN_POS.x, ROMAN_POS.y, romanInfo.key)
+        .setOrigin(0.5, 0.65)
+        .setScale(0.45)
+        .setDepth(8)
+        .setVisible(canShowRoman);
+
+      this.tweens.add({
+        targets: this.roman,
+        y: ROMAN_POS.y - 3,
+        duration: 1700,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    } else {
+      const romanGfx = this.add.graphics().setDepth(8).setVisible(canShowRoman);
+      romanGfx.fillStyle(0x2d223d, 1);
+      romanGfx.fillRoundedRect(ROMAN_POS.x - 13, ROMAN_POS.y - 14, 26, 28, 6);
+      romanGfx.fillStyle(0xf5effa, 1);
+      romanGfx.fillRect(ROMAN_POS.x - 6, ROMAN_POS.y - 12, 12, 16);
+      romanGfx.fillStyle(0xb8294a, 1);
+      romanGfx.fillRect(ROMAN_POS.x - 2, ROMAN_POS.y - 11, 4, 13);
+      romanGfx.fillStyle(0xff5c7c, 1);
+      romanGfx.fillCircle(ROMAN_POS.x, ROMAN_POS.y - 9, 3);
+      romanGfx.fillStyle(0xf8dec8, 1);
+      romanGfx.fillCircle(ROMAN_POS.x, ROMAN_POS.y - 20, 9);
+      romanGfx.fillStyle(0x4c3f5c, 1);
+      romanGfx.fillCircle(ROMAN_POS.x, ROMAN_POS.y - 23, 10);
+      romanGfx.fillStyle(0xc8b8dc, 1);
+      romanGfx.fillRect(ROMAN_POS.x - 6, ROMAN_POS.y - 31, 5, 8);
+      romanGfx.fillRect(ROMAN_POS.x + 1, ROMAN_POS.y - 31, 5, 8);
+      romanGfx.fillStyle(0xb8294a, 1);
+      romanGfx.fillRect(ROMAN_POS.x - 9, ROMAN_POS.y - 25, 3, 6);
+      romanGfx.fillRect(ROMAN_POS.x + 6, ROMAN_POS.y - 25, 3, 6);
+      romanGfx.fillStyle(0xffb84d, 1);
+      romanGfx.fillRect(ROMAN_POS.x - 4, ROMAN_POS.y - 20, 2, 2);
+      romanGfx.fillRect(ROMAN_POS.x + 2, ROMAN_POS.y - 20, 2, 2);
+      romanGfx.lineStyle(1, 0xfff0d4, 0.9);
+      romanGfx.strokeRect(ROMAN_POS.x - 6, ROMAN_POS.y - 22, 5, 4);
+      romanGfx.strokeRect(ROMAN_POS.x + 1, ROMAN_POS.y - 22, 5, 4);
+      romanGfx.fillStyle(0x241b30, 1);
+      romanGfx.fillRect(ROMAN_POS.x - 8, ROMAN_POS.y + 13, 6, 4);
+      romanGfx.fillRect(ROMAN_POS.x + 2, ROMAN_POS.y + 13, 6, 4);
+      this.roman = romanGfx;
+    }
+
+    this.romanLabel = this.add
+      .text(ROMAN_POS.x, ROMAN_POS.y - 38, '✦ โรแมน ✦', {
+        fontFamily: 'Prompt',
+        fontSize: '11px',
+        color: '#ffeef6',
+        stroke: '#3b264d',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(9)
+      .setVisible(canShowRoman);
+    this.romanLabel.setResolution?.(dpr);
+
+    // บอส "ซาไนท" บนแมพ: ปรากฏหน้าประตูฝั่งตะวันออกเมื่อพร้อมท้าสู้ และหายไปเมื่อปราบสำเร็จ
+    this.zaniteWorldPos = {
+      x: VILLAGE_EXIT_GATE_POS.x - 135,
+      y: VILLAGE_EXIT_GATE_POS.y,
+    };
+    const showZaniteOnMap =
+      Boolean(this.quests.zaniteSpawned) && !Boolean(this.quests.zaniteDefeated);
+
+    this.zaniteAura = this.add
+      .circle(this.zaniteWorldPos.x, this.zaniteWorldPos.y, 34, 0xb8294a, 0.26)
+      .setStrokeStyle(2, 0xff7aa2, 0.75)
+      .setDepth(7)
+      .setVisible(showZaniteOnMap);
+
+    const romanOrZaniteTex = this.createRomanTexture();
+    if (romanOrZaniteTex.isExternal && romanOrZaniteTex.key) {
+      this.zaniteBossSprite = this.add
+        .image(this.zaniteWorldPos.x, this.zaniteWorldPos.y, romanOrZaniteTex.key)
+        .setOrigin(0.5, 0.65)
+        .setScale(0.52)
+        .setTint(0xff9eb5)
+        .setDepth(8)
+        .setVisible(showZaniteOnMap);
+    } else {
+      const zGfx = this.add.graphics().setDepth(8).setVisible(showZaniteOnMap);
+      const zx = this.zaniteWorldPos.x;
+      const zy = this.zaniteWorldPos.y;
+      zGfx.fillStyle(0x1f112b, 1);
+      zGfx.fillRoundedRect(zx - 16, zy - 16, 32, 34, 7);
+      zGfx.fillStyle(0xb8294a, 1);
+      zGfx.fillRect(zx - 4, zy - 14, 8, 22);
+      zGfx.fillStyle(0xf8dec8, 1);
+      zGfx.fillCircle(zx, zy - 23, 10);
+      zGfx.fillStyle(0x2a1438, 1);
+      zGfx.fillCircle(zx, zy - 26, 11);
+      zGfx.fillStyle(0xff4d79, 1);
+      zGfx.fillRect(zx - 5, zy - 23, 3, 3);
+      zGfx.fillRect(zx + 2, zy - 23, 3, 3);
+      this.zaniteBossSprite = zGfx;
+    }
+
+    this.zaniteBossLabel = this.add
+      .text(this.zaniteWorldPos.x, this.zaniteWorldPos.y - 46, '☠ ซาไนท · เทพแห่งการทำร้ายสีสัน ☠', {
+        fontFamily: 'Prompt',
+        fontSize: '11px',
+        color: '#ffd6e0',
+        stroke: '#2d0f22',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(9)
+      .setVisible(showZaniteOnMap);
+    this.zaniteBossLabel.setResolution?.(dpr);
+
+    this.tweens.add({
+      targets: [this.zaniteBossSprite, this.zaniteAura],
+      y: this.zaniteWorldPos.y - 4,
+      duration: 1500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+  // 6 จุดความรู้สึกของสี (สำหรับเควสต์ย่อยที่ 2)
+  this.feelingSpotNodes = [];
+  const showSpots =
+    Boolean(this.quests.subQuest2Unlocked) &&
+    Boolean(this.quests.subQuest2Accepted) &&
+    !Boolean(this.quests.subQuest2Completed);
+  const exploredSet = new Set(this.quests.exploredColorSpots || []);
+
+  for (const spot of SUBQUEST2_FEELING_SPOTS) {
+    const isExplored = exploredSet.has(spot.id);
+    const visible = showSpots && !isExplored;
+
+    const glow = this.add
+      .circle(spot.x, spot.y, 18, spot.glowColor, 0.32)
+      .setDepth(7)
+      .setVisible(visible);
+    const marker = this.add
+      .circle(spot.x, spot.y, 11, spot.fillColor, 1)
+      .setStrokeStyle(2, 0xffffff)
+      .setDepth(8)
+      .setVisible(visible);
+    const label = this.add
+      .text(spot.x, spot.y - 22, spot.name, {
+        fontFamily: 'Prompt',
+        fontSize: '10px',
+        color: '#ffffff',
+        stroke: '#2b1e3d',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(9)
+      .setVisible(visible);
+    label.setResolution?.(dpr);
+
+    this.tweens.add({
+      targets: [marker, glow],
+      y: spot.y - 4,
+      duration: 1500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    this.feelingSpotNodes.push({ ...spot, glow, marker, label });
+  }
+
+    // 4 แท่นคริสตัลสมดุลสี (สำหรับเควสต์ย่อยที่ 3)
+    this.harmonyShrineNodes = [];
+    const canShowShrines =
+      Boolean(this.quests.subQuest3Unlocked) &&
+      Boolean(this.quests.subQuest3Accepted) &&
+      !Boolean(this.quests.subQuest3Completed);
+    const activatedSet = new Set(this.quests.activatedHarmonyShrines || []);
+
+    for (const shrine of SUBQUEST3_HARMONY_SHRINES) {
+      const isDone = activatedSet.has(shrine.id);
+      const visible = canShowShrines && !isDone;
+
+      const outerAura = this.add
+        .circle(shrine.x, shrine.y, 22, shrine.primaryColor, 0.28)
+        .setDepth(7)
+        .setVisible(visible);
+      const baseRing = this.add
+        .circle(shrine.x, shrine.y, 14, shrine.primaryColor, 1)
+        .setStrokeStyle(2, 0xffffff)
+        .setDepth(8)
+        .setVisible(visible);
+      const coreDiamond = this.add
+        .star(shrine.x, shrine.y, 4, 4, 9, shrine.accentColor, 1)
+        .setDepth(9)
+        .setVisible(visible);
+      const label = this.add
+        .text(shrine.x, shrine.y - 24, shrine.name, {
+          fontFamily: 'Prompt',
+          fontSize: '10px',
+          color: '#fff9db',
+          stroke: '#2d1e42',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(9)
+        .setVisible(visible);
+      label.setResolution?.(dpr);
+
+      this.tweens.add({
+        targets: [baseRing, coreDiamond, outerAura],
+        y: shrine.y - 4,
+        duration: 1550,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
+      this.harmonyShrineNodes.push({
+        ...shrine,
+        outerAura,
+        baseRing,
+        coreDiamond,
+        label,
+      });
+    }
+
+    // ประตูทางออกสู่หมู่บ้านถัดไป (ทางทิศตะวันออกสุดของถนนหลัก)
+    const gateUnlocked =
+      Boolean(this.quests.subQuest3Completed) &&
+      Boolean(this.quests.zaniteDefeated);
+    this.exitGateAura = this.add
+      .rectangle(VILLAGE_EXIT_GATE_POS.x, VILLAGE_EXIT_GATE_POS.y, 34, 124, 0xffe680, 0.32)
+      .setDepth(7)
+      .setVisible(gateUnlocked);
+    this.exitGateBar = this.add
+      .rectangle(
+        VILLAGE_EXIT_GATE_POS.x,
+        VILLAGE_EXIT_GATE_POS.y,
+        14,
+        118,
+        gateUnlocked ? 0x7ef5c4 : 0x6b5b7b,
+        0.92
+      )
+      .setStrokeStyle(2, 0xffffff)
+      .setDepth(8);
+    this.exitGateLabel = this.add
+      .text(
+        VILLAGE_EXIT_GATE_POS.x - 10,
+        VILLAGE_EXIT_GATE_POS.y - 72,
+        gateUnlocked
+          ? '✦ ประตูสู่เมืองถัดไป (เปิดแล้ว) ✦'
+          : this.quests.subQuest3Completed
+            ? '⚠️ ประตูหมู่บ้าน (ถูกล็อกโดยซาไนท)'
+            : '🔒 ประตูหมู่บ้าน (ปิดผนึก)',
+        {
+          fontFamily: 'Prompt',
+          fontSize: '11px',
+          color: gateUnlocked ? '#fff9db' : '#e2d9f3',
+          stroke: '#332247',
+          strokeThickness: 3,
+        }
+      )
+      .setOrigin(0.5)
+      .setDepth(9);
+    this.exitGateLabel.setResolution?.(dpr);
+
+    // สไลม์ในฉาก (หากถูกกำจัดแล้วต้องหายไปจากแมพถาวร)
+    const slimeDefeated = (this.quests.slimesDefeated || 0) >= 1;
     this.slime = this.add
       .ellipse(1120, 550, 32, 25, 0x86d68c)
       .setStrokeStyle(2, 0xffffff)
-      .setDepth(8);
-    this.add.circle(1112, 547, 3, 0x3f6650).setDepth(9);
-    this.add.circle(1126, 547, 3, 0x3f6650).setDepth(9);
+      .setDepth(8)
+      .setVisible(!slimeDefeated);
+    this.slimeEyeL = this.add
+      .circle(1112, 547, 3, 0x3f6650)
+      .setDepth(9)
+      .setVisible(!slimeDefeated);
+    this.slimeEyeR = this.add
+      .circle(1126, 547, 3, 0x3f6650)
+      .setDepth(9)
+      .setVisible(!slimeDefeated);
     this.physics.add.existing(this.slime, true);
-    const slimeLabel = this.add
+    if (this.slime.body) {
+      this.slime.body.enable = !slimeDefeated;
+    }
+    this.slimeLabel = this.add
       .text(1120, 520, 'Slime', {
         fontFamily: 'Prompt',
         fontSize: '10px',
@@ -1516,8 +2326,9 @@ export class GameScene extends Phaser.Scene {
         strokeThickness: 3,
       })
       .setOrigin(0.5)
-      .setDepth(9);
-    slimeLabel.setResolution?.(Math.max(window.devicePixelRatio || 1, 2));
+      .setDepth(9)
+      .setVisible(!slimeDefeated);
+    this.slimeLabel.setResolution?.(dpr);
 
     this.obstacles = this.physics.add.staticGroup();
     const obstacleBoxes = [
@@ -1534,6 +2345,53 @@ export class GameScene extends Phaser.Scene {
       const r = this.add.rectangle(x, y, w, h, 0x000000, 0);
       this.physics.add.existing(r, true);
       this.obstacles.add(r);
+    }
+  }
+setMovementLocked(locked) {
+  this._movementLocked = Boolean(locked);
+  if (!this._movementLocked) return;
+
+  if (this.player?.sprite?.body) {
+    this.player.sprite.body.setVelocity?.(0, 0);
+    this.player.sprite.body.velocity?.set?.(0, 0);
+  }
+
+  if (this.keys) {
+    ['up', 'down', 'left', 'right', 'w', 'a', 's', 'd', 'e', 'space'].forEach(
+      (k) => {
+        if (this.keys[k]) {
+          this.keys[k].isDown = false;
+          this.keys[k]._justDown = false;
+        }
+      }
+    );
+  }
+
+  this._releaseAllTouchPointers?.();
+  this.interactHintTxt?.setVisible(false);
+  this.syncTouchControlsVisibility?.();
+}
+
+isBattleRunning() {
+  const b = this.battle;
+  if (!b) return false;
+  return Boolean(
+    b.active ||
+      b.isActive ||
+      b.inBattle ||
+      b.running ||
+      b.modalOpen ||
+      b.container?.visible
+  );
+}
+  hideDefeatedSlime() {
+    if (!this.slime) return;
+    this.slime.setVisible(false);
+    this.slimeEyeL?.setVisible(false);
+    this.slimeEyeR?.setVisible(false);
+    this.slimeLabel?.setVisible(false);
+    if (this.slime.body) {
+      this.slime.body.enable = false;
     }
   }
 
@@ -1657,50 +2515,297 @@ export class GameScene extends Phaser.Scene {
     this.drawFlowerPot(g, x - 58, y + 26, 0xffb3de);
     this.drawFlowerPot(g, x + 58, y + 26, 0xffe680);
   }
+  syncSubQuest1ItemsVisibility() {
+    if (!Array.isArray(this.colorItemNodes)) return;
+    const canShow = Boolean(this.quests.lumierePassedToTwins);
+    const collected = new Set(this.quests.collectedColorItems || []);
+    for (const node of this.colorItemNodes) {
+      const visible = canShow && !collected.has(node.id);
+      node.glow?.setVisible(visible);
+      node.gem?.setVisible(visible);
+      node.tag?.setVisible(visible);
+    }
+  }
+  getSubQuest1Progress() {
+    const collected = new Set(this.quests.collectedColorItems || []);
+    const warmCount = SUBQUEST1_COLOR_ITEMS.filter(
+      (i) => i.tone === 'warm' && collected.has(i.id)
+    ).length;
+    const coolCount = SUBQUEST1_COLOR_ITEMS.filter(
+      (i) => i.tone === 'cool' && collected.has(i.id)
+    ).length;
+    return {
+      warmCount,
+      coolCount,
+      totalCount: warmCount + coolCount,
+      isComplete: warmCount === 3 && coolCount === 3,
+    };
+  }
 
+  collectColorItem(node) {
+    if (
+      !node ||
+      !this.quests.lumierePassedToTwins ||
+      this.quests.collectedColorItems.includes(node.id)
+    ) {
+      return;
+    }
+    this.quests.collectedColorItems.push(node.id);
+    node.gem.setVisible(false);
+    node.glow.setVisible(false);
+    node.tag.setVisible(false);
+    this.interactHintTxt?.setVisible(false);
+
+    const prog = this.getSubQuest1Progress();
+    this.updateQuest();
+    this.saveGame();
+
+    const statusLine = prog.isComplete
+      ? 'เก็บไอเท็มสีโทนร้อนและโทนเย็นครบทั้ง 6 ชิ้นแล้ว! กลับไปส่งภารกิจกับเฟลมมี่และลูนาริสได้เลย'
+      : `ความคืบหน้าตอนนี้: โทนร้อน ${prog.warmCount}/3 ชิ้น · โทนเย็น ${prog.coolCount}/3 ชิ้น`;
+
+    this.ui.say(
+      `บันทึกความรู้เรื่องสี · ${node.colorName}`,
+      [node.lesson, statusLine],
+      () => {
+        this.ui?.toast?.(`เก็บ ${node.name} แล้ว (${prog.totalCount}/6)`);
+      }
+    );
+  }
   update(time, delta) {
     try {
       this.syncTouchControlsVisibility?.();
+
+      if ((this.quests.slimesDefeated || 0) >= 1 && this.slime?.visible) {
+        this.hideDefeatedSlime();
+      }
+
       const dialogueHidden =
         !this.ui?.dialogue || this.ui.dialogue.classList.contains('hidden');
+      const battleRunning = this.isBattleRunning();
+      if (!dialogueHidden || battleRunning) {
+        this.setMovementLocked(true);
+      } else if (this._movementLocked) {
+        this.setMovementLocked(false);
+      }
+
       if (
         dialogueHidden &&
-        !this.battle?.active &&
+        !battleRunning &&
         this.player?.update &&
         this.keys
       ) {
         this.player.update(this.keys);
-        if (this.player?.sprite && this.slime) {
+        if (
+          this.player?.sprite &&
+          this.slime &&
+          this.slime.visible &&
+          (this.quests.slimesDefeated || 0) < 1
+        ) {
           this.physics.overlap(this.player.sprite, this.slime, () => {
             if (time - this.interactCooldown > 1300) {
               this.interactCooldown = time;
+              this.setMovementLocked(true);
               this.battle?.start?.();
             }
           });
         }
+
+        this.nearby = null;
+        this.nearbyItem = null;
+        this.nearbySpot = null;
+        this.nearbyShrine = null;
+
         if (this.player?.sprite) {
-          const d = Phaser.Math.Distance.Between(
-            this.player.sprite.x,
-            this.player.sprite.y,
-            790,
-            515
-          );
-          this.nearby = d < 65 ? 'elder' : null;
+          const px = this.player.sprite.x;
+          const py = this.player.sprite.y;
+
+          const dElder = Phaser.Math.Distance.Between(px, py, 790, 515);
+          const dFlamie = Phaser.Math.Distance.Between(px, py, 1340, 515);
+          const dLunaris = Phaser.Math.Distance.Between(px, py, 1395, 515);
+
+          if (dElder < 65) {
+            this.nearby = 'elder';
+          } else if (dFlamie < 58) {
+            this.nearby = 'flamie';
+          } else if (dLunaris < 58) {
+            this.nearby = 'lunaris';
+          }
+
+          if (!this.nearby && this.quests.subQuest2Unlocked) {
+            const dRoman = Phaser.Math.Distance.Between(
+              px,
+              py,
+              ROMAN_POS.x,
+              ROMAN_POS.y
+            );
+            if (dRoman < 60) {
+              this.nearby = 'roman';
+            }
+          }
+
+          if (
+            !this.nearby &&
+            this.quests.zaniteSpawned &&
+            !this.quests.zaniteDefeated &&
+            this.zaniteWorldPos
+          ) {
+            const dZanite = Phaser.Math.Distance.Between(
+              px,
+              py,
+              this.zaniteWorldPos.x,
+              this.zaniteWorldPos.y
+            );
+            if (dZanite < 68) {
+              this.nearby = 'zanite';
+            }
+          }
+
+          if (!this.nearby) {
+            const dGate = Phaser.Math.Distance.Between(
+              px,
+              py,
+              VILLAGE_EXIT_GATE_POS.x,
+              VILLAGE_EXIT_GATE_POS.y
+            );
+            if (dGate < 72) {
+              this.nearby = 'exit_gate';
+            }
+          }
+
+          if (!this.nearby && Array.isArray(this.harmonyShrineNodes)) {
+            let closestShrine = null;
+            let closestShrineDist = 48;
+            for (const node of this.harmonyShrineNodes) {
+              if (!node.baseRing?.visible) continue;
+              const dShrine = Phaser.Math.Distance.Between(px, py, node.x, node.y);
+              if (dShrine <= closestShrineDist) {
+                closestShrineDist = dShrine;
+                closestShrine = node;
+              }
+            }
+            this.nearbyShrine = closestShrine;
+          }
+
+          if (
+            !this.nearby &&
+            !this.nearbyItem &&
+            !this.nearbyShrine &&
+            Array.isArray(this.feelingSpotNodes)
+          ) {
+            let closestSpot = null;
+            let closestDist = 42;
+            for (const node of this.feelingSpotNodes) {
+              if (!node.marker?.visible) continue;
+              const dSpot = Phaser.Math.Distance.Between(px, py, node.x, node.y);
+              if (dSpot <= closestDist) {
+                closestDist = dSpot;
+                closestSpot = node;
+              }
+            }
+            this.nearbySpot = closestSpot;
+          }
+
+          if (!this.nearby && Array.isArray(this.colorItemNodes)) {
+            for (const node of this.colorItemNodes) {
+              if (!node.gem.visible) continue;
+              const dItem = Phaser.Math.Distance.Between(px, py, node.x, node.y);
+              if (dItem < 48) {
+                this.nearbyItem = node;
+                break;
+              }
+            }
+          }
         }
-        if (
-          this.keys.e &&
-          Phaser.Input.Keyboard.JustDown(this.keys.e) &&
-          this.nearby === 'elder'
-        ) {
-          this.talkElder();
+
+        if (this.interactHintTxt) {
+          if (this.nearbyItem) {
+            this.interactHintTxt
+              .setText(`กด E เก็บ ${this.nearbyItem.name}`)
+              .setPosition(this.nearbyItem.x, this.nearbyItem.y - 34)
+              .setVisible(true);
+          } else if (this.nearbyShrine) {
+            this.interactHintTxt
+              .setText(`กด E ปลุกพลัง ${this.nearbyShrine.name}`)
+              .setPosition(this.nearbyShrine.x, this.nearbyShrine.y - 40)
+              .setVisible(true);
+          } else if (this.nearbySpot) {
+            this.interactHintTxt
+              .setText(`กด E อ่าน ${this.nearbySpot.name}`)
+              .setPosition(this.nearbySpot.x, this.nearbySpot.y - 34)
+              .setVisible(true);
+          } else if (this.nearby === 'elder') {
+            this.interactHintTxt
+              .setText('กด E คุยกับ ลูมิแอร์')
+              .setPosition(790, 452)
+              .setVisible(true);
+          } else if (this.nearby === 'flamie' || this.nearby === 'lunaris') {
+            this.interactHintTxt
+              .setText('กด E คุยกับ เฟลมมี่ & ลูนาริส')
+              .setPosition(1368, 454)
+              .setVisible(true);
+          } else if (this.nearby === 'roman') {
+            this.interactHintTxt
+              .setText('กด E คุยกับ โรแมน')
+              .setPosition(ROMAN_POS.x, ROMAN_POS.y - 54)
+              .setVisible(true);
+          } else if (this.nearby === 'zanite') {
+            this.interactHintTxt
+              .setText('กด E ท้าประลองกับ ซาไนท')
+              .setPosition(
+                this.zaniteWorldPos.x,
+                this.zaniteWorldPos.y - 64
+              )
+              .setVisible(true);
+          } else if (this.nearby === 'exit_gate') {
+            this.interactHintTxt
+              .setText(
+                this.quests.subQuest3Completed
+                  ? 'กด E ผ่านประตูแห่งแสงสี'
+                  : 'กด E ตรวจสอบประตูหมู่บ้าน'
+              )
+              .setPosition(
+                VILLAGE_EXIT_GATE_POS.x - 10,
+                VILLAGE_EXIT_GATE_POS.y - 92
+              )
+              .setVisible(true);
+          } else {
+            this.interactHintTxt.setVisible(false);
+          }
         }
+
+        if (this.keys.e && Phaser.Input.Keyboard.JustDown(this.keys.e)) {
+          if (this.nearbyItem) {
+            this.collectColorItem(this.nearbyItem);
+          } else if (this.nearbyShrine) {
+            this.activateHarmonyShrine(this.nearbyShrine);
+          } else if (this.nearbySpot) {
+            this.exploreFeelingSpot(this.nearbySpot);
+          } else if (this.nearby === 'elder') {
+            this.talkElder();
+          } else if (this.nearby === 'flamie' || this.nearby === 'lunaris') {
+            this.talkTwins(this.nearby);
+          } else if (this.nearby === 'roman') {
+            this.talkRoman();
+          } else if (this.nearby === 'zanite') {
+            this.interactExitGate();
+          } else if (this.nearby === 'exit_gate') {
+            this.interactExitGate();
+          }
+        }
+
         if (
           this.keys.space &&
           Phaser.Input.Keyboard.JustDown(this.keys.space) &&
-          !this.nearby
+          !this.nearby &&
+          !this.nearbyItem &&
+          !this.nearbySpot &&
+          !this.nearbyShrine
         ) {
           this.ui?.toast?.('สำรวจต่อไปเพื่อค้นหามอนสเตอร์');
         }
+      } else {
+        this.interactHintTxt?.setVisible(false);
       }
     } catch (_) {}
   }
@@ -1712,7 +2817,6 @@ export class GameScene extends Phaser.Scene {
         LUMIERE_OPENING_SCENES.map((s) => s.text),
         () => {
           this.quests.talkedToElder = true;
-          this.subTxt?.setText('รับฟังเรื่องเล่าจากลูมิแอร์แล้ว');
           this.updateQuest();
           this.addExp(20);
           this.ui.toast('รับฟังเรื่องเล่าจากลูมิแอร์เรียบร้อยแล้ว');
@@ -1729,22 +2833,590 @@ export class GameScene extends Phaser.Scene {
         null,
         LUMIERE_WARN_LINES.map((s) => s.audioUrl)
       );
-    } else {
+    } else if (!this.quests.lumierePassedToTwins) {
       this.ui.say(
         LUMIERE_SPEAKER_NAME,
         LUMIERE_CLEAR_SCENES.map((s) => s.text),
         () => {
+          this.quests.lumierePassedToTwins = true;
+          this.syncSubQuest1ItemsVisibility();
           this.stats.potions += 2;
           this.stats.gold += 30;
           this.addExp(60);
           this.updateQuest();
           this.saveGame();
-          this.ui.toast('ได้รับโพชั่น 2 ชิ้น และ 30 Gold');
+          this.ui.toast('ได้รับโพชั่น 2 ชิ้น, 30 Gold และภารกิจไปพบเฟลมมี่กับลูนาริส');
         },
         null,
         LUMIERE_CLEAR_SCENES.map((s) => s.audioUrl)
       );
+    } else if (!this.quests.subQuest1Completed) {
+      this.ui.say(
+        LUMIERE_SPEAKER_NAME,
+        'ลองเดินไปทางตะวันออกของหมู่บ้านสิ ฝาแฝด "เฟลมมี่" และ "ลูนาริส" กำลังรอสอนเรื่องสีวรรณะร้อนและวรรณะเย็นให้เจ้าอยู่'
+      );
+    } else if (this.quests.subQuest3Unlocked && !this.quests.subQuest3Accepted) {
+      this.ui.say(
+        LUMIERE_SPEAKER_NAME,
+        [
+          'ยินดีต้อนรับกลับมานะ ผู้กอบกู้ เจ้าได้เรียนรู้ทั้ง "วรรณะสี" จากฝาแฝด และ "ความรู้สึกของสี" จากโรแมนแล้ว',
+          'ขั้นตอนสุดท้ายของหมู่บ้านรูบิซ่าคือ "เควสต์ย่อยที่ 3: สมดุลแห่งสีสัน" — การนำสีมาจัดวางร่วมกันอย่างลงตัวทั้งสัดส่วน 70:30 และสีคู่ตรงข้าม',
+          'จงออกเดินทางไปปลุกพลัง "แท่นคริสตัลสมดุลสีทั้ง 4 มุมหมู่บ้าน" เมื่อคริสตัลทั้งสี่ส่องแสงพร้อมกัน ประตูทางทิศตะวันออกจะเปิดออก!',
+        ],
+        () => {
+          this.quests.subQuest3Accepted = true;
+          this.syncSubQuest3Visibility();
+          this.updateQuest();
+          this.saveGame();
+          this.ui.toast('รับเควสต์ย่อยที่ 3: ปลุกพลังแท่นคริสตัลสมดุลสี (0/4)');
+        }
+      );
+    } else if (this.quests.subQuest3Accepted && !this.quests.subQuest3Completed) {
+      const prog3 = this.getSubQuest3Progress();
+      if (!prog3.isComplete) {
+        this.ui.say(
+          LUMIERE_SPEAKER_NAME,
+          [
+            `ตอนนี้เจ้าปลุกพลังแท่นคริสตัลสมดุลสีไปแล้ว ${prog3.count}/${prog3.total} แห่ง ลองเดินสำรวจให้ครบทั้ง 4 มุมของหมู่บ้านรูบิซ่านะ`,
+          ]
+        );
+        return;
+      }
+
+      this.ui.say(
+        LUMIERE_SPEAKER_NAME,
+        [
+          'อัศจรรย์มาก! แสงสีทั้งสี่มุมหมู่บ้านเชื่อมประสานกันเป็นหนึ่งเดียว หมอกสีหม่นสลายไปจนหมดสิ้นแล้ว!',
+          'เจ้าเข้าใจหัวใจของสีสันอย่างแท้จริง ทั้งวรรณะสี อารมณ์ความรู้สึก และความสมดุลในการอยู่ร่วมกัน',
+          'บัดนี้ "ประตูแห่งแสงสี" ทางทิศตะวันออกสุดของหมู่บ้านได้เปิดออกแล้ว จงก้าวออกไปสู่การผจญภัยครั้งใหม่เถิด ผู้กอบกู้!',
+        ],
+        () => {
+          this.quests.subQuest3Completed = true;
+          this.quests.zaniteSpawned = true;
+          this.stats.gold += 100;
+          this.stats.potions += 3;
+          this.addExp(120);
+          this.syncSubQuest3Visibility();
+          this.syncZaniteEncounterVisibility();
+          this.updateQuest();
+          this.saveGame();
+          this.ui.toast(
+            'สำเร็จเควสต์ย่อยที่ 3! "ซาไนท" ปรากฏตัวขวางหน้าประตูทางออกแล้ว!'
+          );
+        }
+      );
+    } else if (this.quests.subQuest3Completed) {
+      this.ui.say(
+        LUMIERE_SPEAKER_NAME,
+        'ประตูแห่งแสงสีทางทิศตะวันออกเปิดรอเจ้าอยู่แล้ว ขอให้การเดินทางในดินแดนถัดไปเต็มไปด้วยแรงบันดาลใจนะ ผู้กอบกู้!'
+      );
+    } else {
+      this.ui.say(
+        LUMIERE_SPEAKER_NAME,
+        'ลองเดินไปทางใต้ของหมู่บ้านเพื่อพูดคุยกับ "โรแมน" ดูสิ เขายังมีความลับเรื่องความรู้สึกของสีรอแบ่งปันให้เจ้าอยู่'
+      );
     }
+  }
+
+  talkTwins(whichTwin) {
+    if (!this.quests.lumierePassedToTwins) {
+      const isFlamie = whichTwin === 'flamie';
+      const speaker = isFlamie ? FLAMIE_SPEAKER_NAME : LUNARIS_SPEAKER_NAME;
+      const portraitUrl = isFlamie
+        ? TWINS_PORTRAITS.preQuestFlamie
+        : TWINS_PORTRAITS.preQuestLunaris;
+      const audioUrl = isFlamie
+        ? `${AUDIO_BASE_PATH}flamie_pre_1.mp3`
+        : `${AUDIO_BASE_PATH}lunaris_pre_1.mp3`;
+
+      this.ui.say(
+        speaker,
+        [
+          'หวัดดีผู้กอบกู้! ลองไปคุยกับ "ลูมิแอร์" แล้วจัดการสไลม์สีหม่นแถวถนนหมู่บ้านก่อนนะ แล้วค่อยกลับมาเล่นเก็บสีกับพวกเรา!',
+        ],
+        undefined,
+        [portraitUrl],
+        [audioUrl]
+      );
+      return;
+    }
+
+    if (!this.quests.subQuest1Accepted) {
+      this.ui.say(
+        TWINS_SPEAKER_NAME,
+        [
+          'เฟลมมี่: เฮ้ ผู้กอบกู้! ถือพู่กันพร้อมหรือยัง? ฉันคือ "เฟลมมี่" สายสีวรรณะร้อน — พลังพุ่งแรงแบบไฟลุกพรึ่บ! เห็นปุ๊บตื่นตัวแล้วอยากลุยทันทีเลยนะ!',
+          'ลูนาริส: อย่าเพิ่งรีบร้อนสิ~ ฉันคือ "ลูนาริส" สายสีวรรณะเย็น ที่ช่วยให้ใจสงบ สบายตา แล้วก็ผ่อนคลาย เหมือนลมเย็นๆ ยามบ่ายเลยน้า~',
+          'เฟลมมี่ & ลูนาริส: ไปเก็บไอเท็มสีวรรณะร้อน 3 ชิ้น กับสีวรรณะเย็นอีก 3 ชิ้นให้ครบทั้งคู่ก่อนนะ! ครบเมื่อไหร่ค่อยกลับมาส่งเควสต์ย่อยที่ 1 กับพวกเรา!',
+        ],
+        () => {
+          this.quests.subQuest1Accepted = true;
+          this.updateQuest();
+          this.saveGame();
+          this.ui.toast('รับเควสต์ย่อยที่ 1: ตามหาไอเท็มสีโทนร้อนและโทนเย็น (0/6)');
+        },
+        [
+          TWINS_PORTRAITS.accept1,
+          TWINS_PORTRAITS.accept2,
+          TWINS_PORTRAITS.accept3,
+        ],
+        [
+          `${AUDIO_BASE_PATH}twins_accept_1.mp3`,
+          `${AUDIO_BASE_PATH}twins_accept_2.mp3`,
+          `${AUDIO_BASE_PATH}twins_accept_3.mp3`,
+        ]
+      );
+      return;
+    }
+
+    if (!this.quests.subQuest1Completed) {
+      const prog = this.getSubQuest1Progress();
+      if (!prog.isComplete) {
+        this.ui.say(
+          TWINS_SPEAKER_NAME,
+          [
+            `เฟลมมี่: ฮึ่ม! แอบกลับมาส่งก่อนหรือเปล่าเนี่ย! ตอนนี้โทนร้อนได้ ${prog.warmCount}/3 ชิ้น ส่วนโทนเย็นได้ ${prog.coolCount}/3 ชิ้นเองนะ!`,
+            'ลูนาริส: ต้องเก็บให้ครบทั้งสองฝั่งก่อนเท่านั้นน้า~ ลองเดินสำรวจทั่วหมู่บ้านรูบิซ่าให้ครบก่อน แล้วค่อยกลับมาหาพวกเราใหม่นะ~',
+          ],
+          undefined,
+          [
+            TWINS_PORTRAITS.incomplete1,
+            TWINS_PORTRAITS.incomplete2,
+          ],
+          [
+            `${AUDIO_BASE_PATH}twins_incomplete_1.mp3`,
+            `${AUDIO_BASE_PATH}twins_incomplete_2.mp3`,
+          ]
+        );
+        return;
+      }
+
+      this.ui.say(
+        TWINS_SPEAKER_NAME,
+        [
+          'เฟลมมี่: เก่งมาก! ครบทั้งสองฝั่งแล้ว! จำไว้ให้ขึ้นใจเลยนะ — สีวรรณะร้อนคือ แดง ส้ม เหลือง!',
+          'ลูนาริส: ส่วนสีวรรณะเย็นคือ ฟ้า เขียว ม่วง นะ~ ตอนนี้แยกสีวรรณะร้อนกับวรรณะเย็นได้แล้ว พร้อมไปต่อ "เควสต์ย่อยที่ 2" ของหมู่บ้านรูบิซ่ากันเลย!',
+        ],
+        () => {
+          this.quests.subQuest1Completed = true;
+          this.quests.subQuest2Unlocked = true;
+          this.stats.gold += 40;
+          this.addExp(50);
+          this.updateQuest();
+          this.saveGame();
+          this.ui.toast('สำเร็จเควสต์ย่อยที่ 1! ปลดล็อกเควสต์ย่อยที่ 2 และได้รับ 40 Gold');
+          this.unlockAndGreetRoman();
+        },
+        [
+          TWINS_PORTRAITS.complete1,
+          TWINS_PORTRAITS.complete2,
+        ],
+        [
+          `${AUDIO_BASE_PATH}twins_complete_1.mp3`,
+          `${AUDIO_BASE_PATH}twins_complete_2.mp3`,
+        ]
+      );
+      return;
+    }
+
+    this.ui.say(
+      TWINS_SPEAKER_NAME,
+      [
+        'เฟลมมี่: จำไว้ให้แม่นเลยนะ ร้อน = แดง ส้ม เหลือง! / ลูนาริส: เย็น = ฟ้า เขียว ม่วง น้า~ พร้อมลุยเควสต์ย่อยที่ 2 กันเลย!',
+      ],
+      undefined,
+      [TWINS_PORTRAITS.postComplete],
+      [`${AUDIO_BASE_PATH}twins_post_1.mp3`]
+    );
+  }
+
+  syncSubQuest2Visibility() {
+    const showRoman =
+      Boolean(this.quests.subQuest2Unlocked) &&
+      !Boolean(this.quests.subQuest3Completed) &&
+      !Boolean(this.quests.zaniteSpawned) &&
+      !Boolean(this.quests.zaniteDefeated);
+    this.roman?.setVisible(showRoman);
+    this.romanLabel?.setVisible(showRoman);
+
+    if (!Array.isArray(this.feelingSpotNodes)) return;
+    const showSpots =
+      showRoman &&
+      Boolean(this.quests.subQuest2Accepted) &&
+      !Boolean(this.quests.subQuest2Completed);
+    const explored = new Set(this.quests.exploredColorSpots || []);
+
+    for (const node of this.feelingSpotNodes) {
+      const visible = showSpots && !explored.has(node.id);
+      node.glow?.setVisible(visible);
+      node.marker?.setVisible(visible);
+      node.label?.setVisible(visible);
+    }
+  }
+
+  syncZaniteEncounterVisibility() {
+    const showRoman =
+      Boolean(this.quests.subQuest2Unlocked) &&
+      !Boolean(this.quests.subQuest3Completed) &&
+      !Boolean(this.quests.zaniteSpawned) &&
+      !Boolean(this.quests.zaniteDefeated);
+    this.roman?.setVisible(showRoman);
+    this.romanLabel?.setVisible(showRoman);
+
+    const showZanite =
+      Boolean(this.quests.zaniteSpawned) &&
+      !Boolean(this.quests.zaniteDefeated);
+    this.zaniteAura?.setVisible(showZanite);
+    this.zaniteBossSprite?.setVisible(showZanite);
+    this.zaniteBossLabel?.setVisible(showZanite);
+  }
+
+  unlockAndGreetRoman() {
+    this.quests.subQuest2Unlocked = true;
+    this.syncSubQuest2Visibility();
+    this.updateQuest();
+    this.saveGame();
+
+    if (!this.quests.romanIntroShown && this.ui?.say) {
+      this.quests.romanIntroShown = true;
+      this.saveGame();
+      this.time.delayedCall(220, () => {
+        if (!this.scene?.isActive('World')) return;
+        this.ui.say(
+          ROMAN_SPEAKER_NAME,
+          [
+            'สวัสดีนะ ผู้กอบกู้ ยินดีด้วยจริงๆ ที่เข้าใจเรื่องสีโทนร้อนและโทนเย็นจากเฟลมมี่กับลูนาริสได้สำเร็จแล้ว',
+            'ฉันชื่อ "โรแมน" อาศัยอยู่บริเวณพื้นที่ว่างใกล้หมู่บ้านทางทิศใต้ หากมีเวลาว่างและอยากลองสัมผัสอีกมุมหนึ่งของสี ลองแวะมาคุยกันนะ',
+          ],
+          () => {
+            this.ui?.toast?.('โรแมนปรากฏตัวที่พื้นที่ว่างทางใต้ของหมู่บ้านรูบิซ่าแล้ว');
+          },
+          ROMAN_PORTRAIT_URL ? [ROMAN_PORTRAIT_URL, ROMAN_PORTRAIT_URL] : null
+        );
+      });
+    }
+  }
+
+  getSubQuest2Progress() {
+    const rawList = Array.isArray(this.quests?.exploredColorSpots)
+      ? this.quests.exploredColorSpots
+      : [];
+    const uniqueValidIds = new Set(
+      rawList.filter((id) =>
+        SUBQUEST2_FEELING_SPOTS.some((spot) => spot.id === id)
+      )
+    );
+    const count = uniqueValidIds.size;
+    const total = SUBQUEST2_FEELING_SPOTS.length;
+    return {
+      count,
+      total,
+      isComplete: count >= total,
+    };
+  }
+
+  exploreFeelingSpot(node) {
+    if (
+      !node ||
+      !this.quests.subQuest2Unlocked ||
+      !this.quests.subQuest2Accepted ||
+      this.quests.subQuest2Completed ||
+      this._exploringSpot
+    ) {
+      return;
+    }
+
+    const px = this.player?.sprite?.x;
+    const py = this.player?.sprite?.y;
+    if (
+      typeof px === 'number' &&
+      typeof py === 'number' &&
+      Phaser.Math.Distance.Between(px, py, node.x, node.y) > 48
+    ) {
+      return;
+    }
+
+    if (!Array.isArray(this.quests.exploredColorSpots)) {
+      this.quests.exploredColorSpots = [];
+    }
+
+    this._exploringSpot = true;
+    if (!this.quests.exploredColorSpots.includes(node.id)) {
+      this.quests.exploredColorSpots.push(node.id);
+    }
+
+    node.marker?.setVisible(false);
+    node.glow?.setVisible(false);
+    node.label?.setVisible(false);
+    this.nearbySpot = null;
+    this.interactHintTxt?.setVisible(false);
+    this.setMovementLocked(true);
+
+    const prog = this.getSubQuest2Progress();
+    this.updateQuest();
+    this.saveGame();
+
+    const closingNote = prog.isComplete
+      ? 'คุณได้อ่านและซึมซับความรู้สึกของสีครบทั้ง 6 จุดแล้ว! เดินกลับไปเล่าความรู้สึกทั้งหมดให้ "โรแมน" ฟังได้เลย'
+      : `ซึมซับความรู้สึกของสีไปแล้ว ${prog.count}/${prog.total} จุด เดินไปที่จุดถัดไปเพื่ออ่านและซึมซับต่อได้เลยนะ`;
+
+    this.ui.say(
+      `${node.title} · บันทึกความรู้สึก`,
+      [...node.lines, closingNote],
+      () => {
+        this._exploringSpot = false;
+        this.setMovementLocked(false);
+        this.ui?.toast?.(
+          `บันทึก "${node.title}" แล้ว (${prog.count}/${prog.total})`
+        );
+      }
+    );
+  }
+
+  talkRoman() {
+    if (!this.quests.subQuest2Unlocked) return;
+
+    if (!this.quests.subQuest2Accepted) {
+      this.ui.say(
+        ROMAN_SPEAKER_NAME,
+        [
+          'ยินดีต้อนรับสู่พื้นที่ว่างใกล้หมู่บ้านนะ ผู้กอบกู้ บรรยากาศตรงนี้เงียบสงบดีใช่ไหมล่ะ เหมาะกับการพักใจและสังเกตสิ่งรอบตัวมากๆ เลย',
+          'หลังจากเธอเรียนรู้เรื่องสีโทนร้อนและโทนเย็นไปแล้ว ฉันอยากชวนมาทำ "เควสต์ย่อยที่ 2" ด้วยกัน เป็นการค่อยๆ เรียนรู้เรื่อง "ความรู้สึกของสีต่างๆ" ที่มีต่อหัวใจผู้คน',
+          'สีแต่ละสีไม่ได้มีแค่ชื่อหรือกลุ่มโทนสีเท่านั้น แต่ยังส่งความรู้สึกที่แตกต่างกันไป เช่น ความอบอุ่น ความสดใส ความสงบ ร่มเย็น หรือความละมุนชวนฝัน',
+          'ลองเดินสำรวจจุดความรู้สึกของสีทั้ง 6 จุดทั่วหมู่บ้าน อ่านและซึมซับความรู้สึกของแต่ละสีให้เต็มที่ แล้วกลับมาเล่าให้ฉันฟังทีละขั้นตอนนะ ฉันจะรอฟังอยู่ตรงนี้เสมอ',
+        ],
+        () => {
+          this.quests.subQuest2Accepted = true;
+          this.syncSubQuest2Visibility();
+          this.updateQuest();
+          this.saveGame();
+          this.ui.toast('รับเควสต์ย่อยที่ 2: สำรวจความรู้สึกของสีทั้ง 6 จุด (0/6)');
+        },
+        ROMAN_PORTRAIT_URL
+          ? [
+              ROMAN_PORTRAIT_URL,
+              ROMAN_PORTRAIT_URL,
+              ROMAN_PORTRAIT_URL,
+              ROMAN_PORTRAIT_URL,
+            ]
+          : null
+      );
+      return;
+    }
+
+    if (!this.quests.subQuest2Completed) {
+      const prog = this.getSubQuest2Progress();
+      if (!prog.isComplete) {
+        this.ui.say(
+          ROMAN_SPEAKER_NAME,
+          [
+            `ตอนนี้เธอซึมซับความรู้สึกของสีไปแล้ว ${prog.count} จาก ${prog.total} จุดนะ ไม่ต้องรีบร้อนเลย ค่อยๆ เดินอ่านและรับรู้ความรู้สึกของแต่ละสีไปเรื่อยๆ`,
+            'เมื่อเดินสำรวจจนครบทั้ง 6 จุดแล้ว ค่อยกลับมาเล่าและแบ่งปันความรู้สึกทั้งหมดให้ฉันฟังอีกครั้งนะ',
+          ],
+          undefined,
+          ROMAN_PORTRAIT_URL ? [ROMAN_PORTRAIT_URL, ROMAN_PORTRAIT_URL] : null
+        );
+        return;
+      }
+
+      this.ui.say(
+        ROMAN_SPEAKER_NAME,
+        [
+          'ขอบคุณมากนะที่ตั้งใจเดินสำรวจและเล่าความรู้สึกของสีทั้ง 6 จุดให้ฉันฟังอย่างละเอียด ฟังแล้วรู้สึกอบอุ่นและเข้าใจมุมมองของเธอมากขึ้นเลย',
+          'การรับรู้ว่าแต่ละสีส่งผลต่ออารมณ์และความรู้สึกอย่างไร จะช่วยให้เธอเข้าใจเรื่องราวและผู้คนในหมู่บ้านรูบิซ่าได้ลึกซึ้งยิ่งขึ้นอีกขั้นหนึ่ง',
+          'รับสิ่งนี้เป็นกำลังใจเล็กๆ น้อยๆ จากฉันนะ แล้วพักผ่อนให้พร้อมก่อนก้าวเดินต่อไปในหมู่บ้านรูบิซ่านะ',
+        ],
+        () => {
+          this.quests.subQuest2Completed = true;
+          this.stats.potions += 2;
+          this.stats.gold += 50;
+          this.addExp(70);
+          this.syncSubQuest2Visibility();
+          this.updateQuest();
+          this.saveGame();
+          this.unlockSubQuest3FromLumiere();
+          this.ui.toast(
+            'สำเร็จเควสต์ย่อยที่ 2! ได้รับโพชั่น 2 ชิ้น, 50 Gold และ EXP 70'
+          );
+        },
+        ROMAN_PORTRAIT_URL
+          ? [ROMAN_PORTRAIT_URL, ROMAN_PORTRAIT_URL, ROMAN_PORTRAIT_URL]
+          : null
+      );
+      return;
+    }
+
+    this.ui.say(
+      ROMAN_SPEAKER_NAME,
+      [
+        'ความรู้สึกของสีแต่ละสีล้วนมีคุณค่าในแบบของตัวเองเสมอ ดีใจนะที่เธอสัมผัสและเข้าใจมันได้อย่างงดงาม หากอยากแวะมาคุยเล่นเมื่อไหร่ ฉันก็ยังอยู่ที่นี่เสมอเลย',
+      ],
+      undefined,
+      ROMAN_PORTRAIT_URL ? [ROMAN_PORTRAIT_URL] : null
+    );
+  }
+
+  syncSubQuest3Visibility() {
+    if (Array.isArray(this.harmonyShrineNodes)) {
+      const showShrines =
+        Boolean(this.quests.subQuest3Unlocked) &&
+        Boolean(this.quests.subQuest3Accepted) &&
+        !Boolean(this.quests.subQuest3Completed);
+      const activated = new Set(this.quests.activatedHarmonyShrines || []);
+
+      for (const node of this.harmonyShrineNodes) {
+        const visible = showShrines && !activated.has(node.id);
+        node.outerAura?.setVisible(visible);
+        node.baseRing?.setVisible(visible);
+        node.coreDiamond?.setVisible(visible);
+        node.label?.setVisible(visible);
+      }
+    }
+
+    const gateUnlocked =
+      Boolean(this.quests.subQuest3Completed) &&
+      Boolean(this.quests.zaniteDefeated);
+    this.exitGateAura?.setVisible(gateUnlocked);
+    this.exitGateBar?.setFillStyle(gateUnlocked ? 0x7ef5c4 : 0x6b5b7b, 0.92);
+    this.exitGateLabel?.setText(
+      gateUnlocked
+        ? '✦ ประตูสู่เมืองถัดไป (เปิดแล้ว) ✦'
+        : this.quests.subQuest3Completed
+          ? '⚠️ ประตูหมู่บ้าน (ถูกล็อกโดยซาไนท)'
+          : '🔒 ประตูหมู่บ้าน (ปิดผนึก)'
+    );
+  }
+
+  unlockSubQuest3FromLumiere() {
+    this.quests.subQuest3Unlocked = true;
+    this.syncSubQuest3Visibility();
+    this.updateQuest();
+    this.saveGame();
+
+    if (!this.quests.lumiereQuest3IntroShown && this.ui?.say) {
+      this.quests.lumiereQuest3IntroShown = true;
+      this.saveGame();
+      this.time.delayedCall(260, () => {
+        if (!this.scene?.isActive('World')) return;
+        this.ui.say(
+          LUMIERE_SPEAKER_NAME,
+          [
+            'สายลมแห่งสีสันพัดกลับมาแรงขึ้นแล้ว! ดูเหมือนเจ้าจะเข้าใจทั้งวรรณะสีและความรู้สึกของสีอย่างถ่องแท้แล้วสินะ',
+            'กลับมาหาฉันที่ใจกลางหมู่บ้านเถอะ ฉันมี "เควสต์ย่อยที่ 3" — บททดสอบสุดท้ายที่จะเปิดประตูสู่หมู่บ้านถัดไปรอเจ้าอยู่!',
+          ],
+          () => {
+            this.ui?.toast?.('ปลดล็อกเควสต์ย่อยที่ 3! กลับไปคุยกับ ลูมิแอร์');
+          }
+        );
+      });
+    }
+  }
+
+  getSubQuest3Progress() {
+    const rawList = Array.isArray(this.quests?.activatedHarmonyShrines)
+      ? this.quests.activatedHarmonyShrines
+      : [];
+    const validIds = new Set(
+      rawList.filter((id) =>
+        SUBQUEST3_HARMONY_SHRINES.some((s) => s.id === id)
+      )
+    );
+    const count = validIds.size;
+    const total = SUBQUEST3_HARMONY_SHRINES.length;
+    return {
+      count,
+      total,
+      isComplete: count >= total,
+    };
+  }
+
+  activateHarmonyShrine(node) {
+    if (
+      !node ||
+      !this.quests.subQuest3Unlocked ||
+      !this.quests.subQuest3Accepted ||
+      this.quests.subQuest3Completed ||
+      this._activatingShrine
+    ) {
+      return;
+    }
+
+    if (!Array.isArray(this.quests.activatedHarmonyShrines)) {
+      this.quests.activatedHarmonyShrines = [];
+    }
+
+    this._activatingShrine = true;
+    if (!this.quests.activatedHarmonyShrines.includes(node.id)) {
+      this.quests.activatedHarmonyShrines.push(node.id);
+    }
+
+    node.outerAura?.setVisible(false);
+    node.baseRing?.setVisible(false);
+    node.coreDiamond?.setVisible(false);
+    node.label?.setVisible(false);
+    this.nearbyShrine = null;
+    this.interactHintTxt?.setVisible(false);
+    this.setMovementLocked(true);
+
+    const prog = this.getSubQuest3Progress();
+    this.updateQuest();
+    this.saveGame();
+
+    const closingNote = prog.isComplete
+      ? 'แท่นคริสตัลสมดุลสีทั้ง 4 มุมหมู่บ้านส่องแสงเชื่อมถึงกันแล้ว! กลับไปรายงาน "ลูมิแอร์" เพื่อเปิดประตูหมู่บ้านได้เลย!'
+      : `ปลุกพลังแท่นคริสตัลสมดุลสีแล้ว ${prog.count}/${prog.total} แห่ง เดินไปปลุกพลังจุดถัดไปต่อได้เลย`;
+
+    this.ui.say(
+      `${node.title} · คัมภีร์สมดุลสี`,
+      [...node.lines, closingNote],
+      () => {
+        this._activatingShrine = false;
+        this.setMovementLocked(false);
+        this.ui?.toast?.(
+          `ปลุกพลัง "${node.title}" แล้ว (${prog.count}/${prog.total})`
+        );
+      }
+    );
+  }
+
+  interactExitGate() {
+    if (!this.quests.subQuest3Completed) {
+      this.ui.say(
+        'ประตูแห่งแสงสี',
+        [
+          'บานประตูถูกผนึกไว้ด้วยหมอกสีหม่น... ต้องไขความลับของสีในหมู่บ้านรูบิซ่าให้ครบทั้ง 3 เควสต์ย่อยเสียก่อนจึงจะเปิดออกได้',
+        ]
+      );
+      return;
+    }
+
+    if (!this.quests.zaniteDefeated && this.zaniteBoss) {
+      this.setMovementLocked(true);
+      this.ui.say(
+        'โรแมน / ซาไนท',
+        [
+          'ฮ่าๆๆ... เจ้าคงคิดว่าเรื่องมันจบง่ายๆ แค่นั้นสินะ ผู้กอบกู้!',
+          '"โรแมน" เป็นเพียงนามปลอมที่ข้าใช้แฝงตัวอยู่ในหมู่บ้านรูบิซ่ามาตลอด!',
+          'ชื่อจริงและตัวตนที่แท้จริงของข้าคือ "ซาไนท" เทพแห่งการทำร้ายสีสัน · เจ้ามารแห่งการทำลาย! ข้าได้ร่ายมนตร์ล็อกประตูสู่เมืองเอาไว้แล้ว!',
+          'หากอยากเปิดประตูสู่เมืองให้ได้ ก็จงจุ่มไพ่ทั้ง 10 ใบที่หมุนรอบตัวข้าและตอบคำถามให้ผ่าน — จำไว้ว่าผิดเกิน 3 ครั้ง เจ้าแพ้ทันที!',
+        ],
+        () => {
+          this.zaniteBoss.startEncounter();
+        }
+      );
+      return;
+    }
+
+    this.ui.say(
+      'ประตูแห่งแสงสี · หมู่บ้านรูบิซ่า',
+      [
+        'แสงสีโทนร้อนและโทนเย็นหมุนวนประสานกันอย่างงดงาม! เส้นทางสู่ดินแดนแห่งศิลปะบทถัดไปได้เปิดออกแล้ว!',
+        'ยินดีด้วย ผู้กอบกู้! เจ้าสำเร็จภารกิจทั้งหมดของหมู่บ้านรูบิซ่าอย่างสมบูรณ์แล้ว!',
+      ],
+      () => {
+        this.ui?.toast?.('✦ จบบทที่ 1: หมู่บ้านรูบิซ่า อย่างสมบูรณ์! ✦');
+      }
+    );
   }
 
   addExp(n) {
@@ -1757,7 +3429,7 @@ export class GameScene extends Phaser.Scene {
       this.stats.maxMp += 5;
       this.stats.hp = this.stats.maxHp;
       this.stats.mp = this.stats.maxMp;
-      this.ui.toast('เลเวลเพิ่มขึ้น! Level ' + this.stats.level);
+      this.ui?.toast?.('เลเวลเพิ่มขึ้น! Level ' + this.stats.level);
     }
     this.refreshHUD();
     this.saveGame();
@@ -1781,16 +3453,79 @@ export class GameScene extends Phaser.Scene {
   updateQuest() {
     const questLabelEl = document.getElementById('quest-label');
     const questProgressEl = document.getElementById('quest-progress');
-    if (questLabelEl) {
-      questLabelEl.textContent = this.quests.talkedToElder
-        ? this.quests.text || 'สำรวจหมู่บ้านรูบิซ่า'
-        : 'คุยกับ "ลูมิแอร์" ผู้นำหมู่บ้าน';
+
+    let label = 'คุยกับ "ลูมิแอร์" ผู้นำหมู่บ้าน';
+    let progress = '0/1';
+    let subText = 'เดินไปคุยกับ "ลูมิแอร์" ผู้นำหมู่บ้าน';
+
+    if (this.quests.zaniteDefeated) {
+      label = 'ปราบซาไนทสำเร็จ & เปิดประตูสู่เมืองแล้ว!';
+      progress = 'เปิดประตูทางออกแล้ว';
+      subText = 'เดินไปที่ "ประตูแห่งแสงสี" ทางทิศตะวันออกสุดเพื่อเดินทางสู่เมือง';
+    } else if (this.quests.subQuest3Completed) {
+      label = 'บอสประจำหมู่บ้าน: เผชิญหน้ากับ ซาไนท!';
+      progress = 'ปลดล็อกประตูสู่เมือง';
+      subText = 'เดินไปที่ "ประตูแห่งแสงสี" ทางทิศตะวันออกสุดเพื่อทำลายผนึกของซาไนท';
+    } else if (this.quests.subQuest3Accepted) {
+      const prog3 = this.getSubQuest3Progress();
+      label = prog3.isComplete
+        ? 'กลับไปรายงานผลกับ "ลูมิแอร์"'
+        : 'เควสต์ย่อย 3: ปลุกแท่นคริสตัลสมดุลสี';
+      progress = `ปลุกพลังแล้ว ${prog3.count}/${prog3.total}`;
+      subText = prog3.isComplete
+        ? 'ปลุกพลังครบ 4 แห่งแล้ว! กลับไปคุยกับ ลูมิแอร์'
+        : `ปลุกพลังแท่นคริสตัลสมดุลสีทั้ง 4 มุมหมู่บ้าน (${prog3.count}/${prog3.total})`;
+    } else if (this.quests.subQuest3Unlocked) {
+      label = 'กลับไปคุยกับ "ลูมิแอร์" (เควสต์ย่อยที่ 3)';
+      progress = '0/1';
+      subText = 'ลูมิแอร์เรียกพบที่ใจกลางหมู่บ้านเพื่อเริ่มเควสต์ย่อยที่ 3';
+    } else if (this.quests.subQuest2Completed) {
+      label = 'สำเร็จเควสต์ย่อยที่ 2 แล้ว';
+      progress = 'ครบ 6/6 จุด';
+      subText = 'รับฟังและซึมซับความรู้สึกของสีครบทั้ง 6 จุดกับโรแมนแล้ว';
+    } else if (this.quests.subQuest2Accepted) {
+      const prog2 = this.getSubQuest2Progress();
+      label = prog2.isComplete
+        ? 'กลับไปเล่าความรู้สึกของสีให้ โรแมน ฟัง'
+        : 'เควสต์ย่อย 2: สำรวจความรู้สึกของสี';
+      progress = `สำรวจแล้ว ${prog2.count}/${prog2.total}`;
+      subText = prog2.isComplete
+        ? 'สำรวจครบทั้ง 6 จุดแล้ว! กลับไปคุยกับ โรแมน'
+        : `สำรวจจุดความรู้สึกของสีรอบหมู่บ้าน (${prog2.count}/${prog2.total})`;
+    } else if (this.quests.subQuest2Unlocked) {
+      label = 'คุยกับ "โรแมน" (เควสต์ย่อยที่ 2)';
+      progress = '0/1';
+      subText = 'เดินไปที่พื้นที่ว่างทางใต้ของหมู่บ้านเพื่อคุยกับ โรแมน';
+    } else if (this.quests.subQuest1Completed) {
+      label = 'เควสต์ย่อยที่ 2 (รอเริ่มภารกิจถัดไป)';
+      progress = 'สำเร็จเควสต์ย่อย 1';
+      subText = 'ผ่านเควสต์ย่อยที่ 1 แล้ว · พร้อมสู่เควสต์ย่อยที่ 2';
+    } else if (this.quests.subQuest1Accepted) {
+      const prog = this.getSubQuest1Progress();
+      label = prog.isComplete
+        ? 'ส่งไอเท็มสีให้ เฟลมมี่ & ลูนาริส'
+        : 'เควสต์ย่อย 1: เก็บไอเท็มโทนร้อน-เย็น';
+      progress = `ร้อน ${prog.warmCount}/3 · เย็น ${prog.coolCount}/3`;
+      subText = prog.isComplete
+        ? 'เก็บครบทั้งคู่แล้ว! กลับไปส่งที่ เฟลมมี่ & ลูนาริส'
+        : `ตามหาไอเท็มสีรอบหมู่บ้าน (ร้อน ${prog.warmCount}/3 · เย็น ${prog.coolCount}/3)`;
+    } else if (this.quests.lumierePassedToTwins) {
+      label = 'คุยกับฝาแฝด "เฟลมมี่ & ลูนาริส"';
+      progress = '0/1';
+      subText = 'เดินไปทางตะวันออกเพื่อคุยกับ เฟลมมี่ & ลูนาริส';
+    } else if ((this.quests.slimesDefeated || 0) >= 1) {
+      label = 'กลับไปรายงานผลกับ "ลูมิแอร์"';
+      progress = '1/1';
+      subText = 'ปราบสไลม์แล้ว กลับไปคุยกับ ลูมิแอร์';
+    } else if (this.quests.talkedToElder) {
+      label = 'ปราบสไลม์สีหม่นในหมู่บ้านรูบิซ่า';
+      progress = '0/1';
+      subText = 'จัดการสไลม์ที่ปนเปื้อนสีหม่นในหมู่บ้าน';
     }
-    if (questProgressEl) {
-      questProgressEl.textContent = this.quests.talkedToElder
-        ? this.quests.progress || 'พร้อมรับภารกิจถัดไป'
-        : '0/1';
-    }
+
+    if (questLabelEl) questLabelEl.textContent = label;
+    if (questProgressEl) questProgressEl.textContent = progress;
+    this.subTxt?.setText(subText);
   }
 
   saveGame() {
@@ -1801,6 +3536,28 @@ export class GameScene extends Phaser.Scene {
       quests: {
         talkedToElder: this.quests?.talkedToElder || false,
         slimesDefeated: this.quests?.slimesDefeated || 0,
+        lumierePassedToTwins: this.quests?.lumierePassedToTwins || false,
+        subQuest1Accepted: this.quests?.subQuest1Accepted || false,
+        subQuest1Completed: this.quests?.subQuest1Completed || false,
+        collectedColorItems: Array.isArray(this.quests?.collectedColorItems)
+          ? this.quests.collectedColorItems
+          : [],
+        subQuest2Unlocked: this.quests?.subQuest2Unlocked || false,
+        subQuest2Accepted: this.quests?.subQuest2Accepted || false,
+        subQuest2Completed: this.quests?.subQuest2Completed || false,
+        exploredColorSpots: Array.isArray(this.quests?.exploredColorSpots)
+          ? this.quests.exploredColorSpots
+          : [],
+        romanIntroShown: this.quests?.romanIntroShown || false,
+        subQuest3Unlocked: this.quests?.subQuest3Unlocked || false,
+        subQuest3Accepted: this.quests?.subQuest3Accepted || false,
+        subQuest3Completed: this.quests?.subQuest3Completed || false,
+        activatedHarmonyShrines: Array.isArray(this.quests?.activatedHarmonyShrines)
+          ? this.quests.activatedHarmonyShrines
+          : [],
+        lumiereQuest3IntroShown: this.quests?.lumiereQuest3IntroShown || false,
+        zaniteSpawned: this.quests?.zaniteSpawned || false,
+        zaniteDefeated: this.quests?.zaniteDefeated || false,
       },
       x: this.player?.sprite?.x ?? 480,
       y: this.player?.sprite?.y ?? 330,
