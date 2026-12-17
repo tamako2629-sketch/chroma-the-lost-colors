@@ -10,7 +10,7 @@ const ELDER_PORTRAIT_URL =
   'https://lh3.googleusercontent.com/d/1fqe51kHL_Xadvk_oZHs1An6oUnDR3I3O';
 const ELDER_FRAME_URL =
   'https://lh3.googleusercontent.com/d/1CWsSbBdhMVjZ88YOPOberSQ3QMP7A-Et';
-  const FLAMIE_SPRITE_URL =
+const FLAMIE_SPRITE_URL =
   'https://lh3.googleusercontent.com/d/1xsXjjwhomwbo0L1tdVu4U00u2QeQh0et';
 const LUNARIS_SPRITE_URL =
   'https://lh3.googleusercontent.com/d/1jw8CBvKu26BWmHqXcwZT9QixNb1hq_xa';
@@ -65,31 +65,67 @@ const LUMIERE_CLEAR_SCENES = [
 ];
 
 const TWINS_PORTRAITS = {
-  // ซีนที่ 1: ยังไม่ผ่านเควสต์ลูมิแอร์ (แยกตามตัวที่เข้าไปคุย)
   preQuestFlamie: 'https://lh3.googleusercontent.com/d/1AY5HAgWd6fczU7VYecLPZS703efwMFwm',
   preQuestLunaris: 'https://lh3.googleusercontent.com/d/1VaeYtsnFU42vO6v1Vg7StNoJtjceQWZ8',
-
-  // ซีนที่ 2: รับเควสต์ย่อยที่ 1 (3 ประโยค)
   accept1: 'https://lh3.googleusercontent.com/d/1aTyO-UftDvS7YTs32-4MISkmyaI3Jmy1',
   accept2: 'https://lh3.googleusercontent.com/d/11xt95UDUTwYEcwAgx_2uapqrxNQaVL44',
   accept3: 'https://lh3.googleusercontent.com/d/1y_RZ1DnAwwBeStX_WTDKAW258R9V5wzt',
-
-  // ซีนที่ 3: เก็บไอเท็มยังไม่ครบ (2 ประโยค)
   incomplete1: 'https://lh3.googleusercontent.com/d/1qshsDzOHArdrtpvgXMBXOcwGjWAkHXTv',
   incomplete2: 'https://lh3.googleusercontent.com/d/1yyFM3l10mLNthaFu3Y1ldX7sTLUuCfP2',
-
-  // ซีนที่ 4: ส่งเควสต์ย่อยที่ 1 สำเร็จ (2 ประโยค) + หลังจบเควสต์ (1 ประโยค)
   complete1: 'https://lh3.googleusercontent.com/d/1oaOrmn8S_vmH25bTzZ7To2JQ9e2pHIGj',
   complete2: 'https://lh3.googleusercontent.com/d/1CpUH1eB8bzozLM2TnN9Tj2A7NcdF0gPW',
   postComplete: 'https://lh3.googleusercontent.com/d/1y_RZ1DnAwwBeStX_WTDKAW258R9V5wzt',
 };
+
 const ROMAN_SPEAKER_NAME = 'โรแมน';
 const ROMAN_POS = { x: 1180, y: 980 };
-
-// ใส่ลิงก์รูป/เสียงของโรแมนได้ตามต้องการ (เว้นว่างหรือเปลี่ยนทีหลังได้)
 const ROMAN_SPRITE_URL =
   'https://lh3.googleusercontent.com/d/1wU7l5PKXdaIkaC8a1mtId7dycRzE4gyv';
 const ROMAN_PORTRAIT_URL = '';
+
+const ROMAN_PORTRAITS = {
+  intro1: 'https://lh3.googleusercontent.com/d/1PXX_0-q1jVjiwwGDkukyWcGp2fLXFUT8',
+  intro2: 'https://lh3.googleusercontent.com/d/1RavqNaohtsLgpd7674biVSwcSUTVeUyp',
+  accept1: 'https://lh3.googleusercontent.com/d/16gaZCR92C6xERT7PEAxtl9d-0r3J74SL',
+  accept2: 'https://lh3.googleusercontent.com/d/1PXX_0-q1jVjiwwGDkukyWcGp2fLXFUT8',
+  accept3: 'https://lh3.googleusercontent.com/d/1QtPnE25_dWklBzGaqQQroHriig0tXz1S',
+  accept4: 'https://lh3.googleusercontent.com/d/1srQcjLpyYLEyKeVo-90INxrf4icLFsMx',
+};
+
+const ROMAN_AUDIOS = {
+  intro: [
+    `${AUDIO_BASE_PATH}roman_intro_1.mp3`,
+    `${AUDIO_BASE_PATH}roman_intro_2.mp3`,
+  ],
+  accept: [
+    `${AUDIO_BASE_PATH}roman_accept_1.mp3`,
+    `${AUDIO_BASE_PATH}roman_accept_2.mp3`,
+    `${AUDIO_BASE_PATH}roman_accept_3.mp3`,
+    `${AUDIO_BASE_PATH}roman_accept_4.mp3`,
+  ],
+};
+
+const ZANITE_PORTRAITS = {
+  reveal1: 'https://lh3.googleusercontent.com/d/19ZsqW6QwJEivNm7VGfkn6vveESXzMFdZ',
+  reveal2: 'https://lh3.googleusercontent.com/d/1Op0QwSg8KDzJm8AsqvPB4yMpBWzUGcuk',
+  reveal3: 'https://lh3.googleusercontent.com/d/1F0tky7xFRX419l68759H1ZQZCDd1DYr4',
+  reveal4: 'https://lh3.googleusercontent.com/d/1bqw5TOhel0yOBFudTKh0WyZ3YE6I9OFN',
+  gateClear1: 'https://lh3.googleusercontent.com/d/1Op0QwSg8KDzJm8AsqvPB4yMpBWzUGcuk',
+  gateClear2: 'https://lh3.googleusercontent.com/d/15IR5lMBl9pa5nYytiGOlcHmWXhf6cHL6',
+};
+
+const ZANITE_AUDIOS = {
+  reveal: [
+    `${AUDIO_BASE_PATH}zanite_reveal_1.mp3`,
+    `${AUDIO_BASE_PATH}zanite_reveal_2.mp3`,
+    `${AUDIO_BASE_PATH}zanite_reveal_3.mp3`,
+    `${AUDIO_BASE_PATH}zanite_reveal_4.mp3`,
+  ],
+  gateClear: [
+    `${AUDIO_BASE_PATH}gate_clear_1.mp3`,
+    `${AUDIO_BASE_PATH}gate_clear_2.mp3`,
+  ],
+};
 
 const SUBQUEST2_FEELING_SPOTS = [
   {
@@ -177,6 +213,7 @@ const SUBQUEST2_FEELING_SPOTS = [
     ],
   },
 ];
+
 const SUBQUEST1_COLOR_ITEMS = [
   {
     id: 'warm_red',
@@ -251,6 +288,7 @@ const SUBQUEST1_COLOR_ITEMS = [
       'แล้วก็นี่ "กลีบม่วงละมุน"~ สีม่วงในโทนเย็นให้ความรู้สึกนุ่มลึก ละมุน แล้วก็สงบชวนฝันน้า~',
   },
 ];
+
 const SUBQUEST3_HARMONY_SHRINES = [
   {
     id: 'harmony_north_west',
@@ -258,8 +296,8 @@ const SUBQUEST3_HARMONY_SHRINES = [
     title: 'หลักการจัดสมดุลสี 70 : 30',
     x: 420,
     y: 350,
-    primaryColor: 0x4da6ff, // สีหลักโทนเย็น 70%
-    accentColor: 0xff9f43,  // สีเน้นโทนร้อน 30%
+    primaryColor: 0x4da6ff,
+    accentColor: 0xff9f43,
     lines: [
       'คริสตัลส่องแสงสองสีสลับกันอย่างลงตัว: พื้นที่สีฟ้าสงบ 70% โอบล้อมจุดสีส้มอบอุ่น 30%',
       'เคล็ดลับของความสมดุล: หากใช้สีโทนร้อนและโทนเย็นในปริมาณเท่ากัน (50:50) ดวงตาจะรู้สึกสับสนและแย่งจุดเด่นกัน',
@@ -272,8 +310,8 @@ const SUBQUEST3_HARMONY_SHRINES = [
     title: 'พลังของสีคู่ตรงข้าม (Complementary)',
     x: 1680,
     y: 310,
-    primaryColor: 0x3dd598, // เขียว
-    accentColor: 0xff5964,  // แดง
+    primaryColor: 0x3dd598,
+    accentColor: 0xff5964,
     lines: [
       'แท่นศิลานี้เปล่งประกายสีเขียวชอุ่มตัดกับผลึกสีแดงสดอย่างโดดเด่น',
       'สีคู่ตรงข้าม เช่น แดง-เขียว หรือ น้ำเงิน-ส้ม จะช่วยขับเน้นซึ่งกันและกันให้ดูมีพลังสูงสุด',
@@ -286,8 +324,8 @@ const SUBQUEST3_HARMONY_SHRINES = [
     title: 'สีข้างเคียง (Analogous Harmony)',
     x: 340,
     y: 1210,
-    primaryColor: 0xffe047, // เหลือง
-    accentColor: 0xff9f43,  // ส้ม
+    primaryColor: 0xffe047,
+    accentColor: 0xff9f43,
     lines: [
       'แสงสีเหลืองนวลไหลรวมเข้ากับสีส้มละมุนได้อย่างเป็นธรรมชาติไร้รอยต่อ',
       'การใช้สีที่อยู่ติดกันในวงจรสี (เช่น เหลือง-ส้ม-แดง หรือ ฟ้า-เขียว) จะสร้างบรรยากาศที่กลมกลืนและผ่อนคลายสายตา',
@@ -300,8 +338,8 @@ const SUBQUEST3_HARMONY_SHRINES = [
     title: 'จุดรวมสายตาของหมู่บ้านรูบิซ่า',
     x: 1660,
     y: 1240,
-    primaryColor: 0xa87ffb, // ม่วง
-    accentColor: 0xffe047,  // เหลือง
+    primaryColor: 0xa87ffb,
+    accentColor: 0xffe047,
     lines: [
       'ผลึกสีม่วงลึกลับส่องประกายรับกับแสงสีเหลืองทองตรงใจกลางแท่นบูชา',
       'เมื่อเข้าใจทั้ง "วรรณะสี" "ความรู้สึกของสี" และ "ความสมดุล" แล้ว สีสันทั้งหมดในหมู่บ้านรูบิซ่าก็พร้อมจะตื่นขึ้นอย่างสมบูรณ์!',
@@ -311,6 +349,7 @@ const SUBQUEST3_HARMONY_SHRINES = [
 ];
 
 const VILLAGE_EXIT_GATE_POS = { x: 2110, y: 550 };
+
 function resolveAudioUrl(url) {
   if (!url || typeof url !== 'string') return '';
   const clean = url.trim();
@@ -343,13 +382,13 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     this.load.setCORS('anonymous');
-    this.load.image('tx_woods_16', '/free_pixel_16_woods.png');
+    this.load.image('tx_woods_16', './free_pixel_16_woods.png');
 
     if (ELDER_SPRITE_URL && !this.textures.exists('npc_elder_external')) {
       this.load.image('npc_elder_external', ELDER_SPRITE_URL);
     }
     if (FLAMIE_SPRITE_URL && !this.textures.exists('npc_flamie_external')) {
-    this.load.image('npc_flamie_external', FLAMIE_SPRITE_URL);
+      this.load.image('npc_flamie_external', FLAMIE_SPRITE_URL);
     }
     if (LUNARIS_SPRITE_URL && !this.textures.exists('npc_lunaris_external')) {
       this.load.image('npc_lunaris_external', LUNARIS_SPRITE_URL);
@@ -766,6 +805,8 @@ export class GameScene extends Phaser.Scene {
       ELDER_FRAME_URL,
       ...LUMIERE_OPENING_SCENES.map((s) => s.portraitUrl),
       ...Object.values(TWINS_PORTRAITS),
+      ...Object.values(ROMAN_PORTRAITS),
+      ...Object.values(ZANITE_PORTRAITS),
     ];
     preloadUrls.forEach((url) => {
       if (url) {
@@ -1366,8 +1407,10 @@ export class GameScene extends Phaser.Scene {
     const key = 'prop_clean_tree_v10';
     if (this.textures.exists(key)) return key;
     const srcTex = this.textures.get('tx_woods_16');
+    if (!srcTex || srcTex.key === '__MISSING') return null; // เพิ่มบรรทัดนี้
     const img = srcTex?.getSourceImage?.();
     if (!img || !img.width || !img.height) return null;
+
 
     const sx = Math.max(0, Math.round(img.width * 0.785));
     const sy = Math.max(0, Math.round(img.height * 0.045));
@@ -1388,28 +1431,28 @@ export class GameScene extends Phaser.Scene {
 
   createTwinTexture(type) {
     const extKey =
-    type === 'warm' ? 'npc_flamie_external' : 'npc_lunaris_external';
-  if (this.textures.exists(extKey)) {
-    const extTex = this.textures.get(extKey);
-    const img = extTex?.getSourceImage?.();
-    if (img && img.width > 0 && img.height > 0) {
-      const sharpKey = `${extKey}_sharp_v1`;
-      if (this.textures.exists(sharpKey)) {
-        return { key: sharpKey, isExternal: true };
-      }
-      const targetH = 112;
-      const targetW = Math.max(
-        1,
-        Math.round((img.width / img.height) * targetH)
-      );
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(img, 0, 0, targetW, targetH);
+      type === 'warm' ? 'npc_flamie_external' : 'npc_lunaris_external';
+    if (this.textures.exists(extKey)) {
+      const extTex = this.textures.get(extKey);
+      const img = extTex?.getSourceImage?.();
+      if (img && img.width > 0 && img.height > 0) {
+        const sharpKey = `${extKey}_sharp_v1`;
+        if (this.textures.exists(sharpKey)) {
+          return { key: sharpKey, isExternal: true };
+        }
+        const targetH = 112;
+        const targetW = Math.max(
+          1,
+          Math.round((img.width / img.height) * targetH)
+        );
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0, targetW, targetH);
 
-      const sharpTex = this.textures.addCanvas(sharpKey, canvas);
+        const sharpTex = this.textures.addCanvas(sharpKey, canvas);
         sharpTex.setFilter(Phaser.Textures.FilterMode.NEAREST);
         return { key: sharpKey, isExternal: true };
       }
@@ -1459,6 +1502,7 @@ export class GameScene extends Phaser.Scene {
     tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
     return { key, isExternal: false };
   }
+
   createRomanTexture() {
     if (this.textures.exists('npc_roman_external')) {
       const extTex = this.textures.get('npc_roman_external');
@@ -1487,6 +1531,7 @@ export class GameScene extends Phaser.Scene {
     }
     return { key: null, isExternal: false };
   }
+
   createElderTexture() {
     if (this.textures.exists('npc_elder_external')) {
       const extTex = this.textures.get('npc_elder_external');
@@ -1782,6 +1827,88 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(0xdc936b, 1);
     g.fillRect(x - 6, y - 3, 12, 2);
   }
+  drawVillagePlazaAndDecor(g) {
+    // 1. จัตุรัสวงกลมปูหินอ่อนตรงแยกกลางหมู่บ้าน (รอบๆ ลูมิแอร์)
+    const cx = 785;
+    const cy = 550;
+    g.fillStyle(0xd6c7a9, 0.85);
+    g.fillCircle(cx, cy, 88);
+    g.lineStyle(3, 0xb8a382, 0.9);
+    g.strokeCircle(cx, cy, 88);
+    g.lineStyle(2, 0xf7eedc, 0.75);
+    g.strokeCircle(cx, cy, 68);
+
+    // 2. สะพานไม้เล็กๆ พาดผ่านขอบบ่อน้ำทางทิศเหนือ (x: 1260, y: 215)
+    g.fillStyle(0x5c3c28, 1);
+    g.fillRoundedRect(1225, 295, 70, 26, 4);
+    g.fillStyle(0xa8754f, 1);
+    for (let bx = 1230; bx < 1290; bx += 10) {
+      g.fillRect(bx, 297, 8, 22);
+    }
+    g.fillStyle(0x7a5035, 1);
+    g.fillRect(1225, 295, 70, 4);
+    g.fillRect(1225, 317, 70, 4);
+
+    // 3. แปลงดอกไม้ขอบไม้ (Flower Beds) ตามจุดต่างๆ
+    const flowerBeds = [
+      { x: 520, y: 445, col: 0xff8fab },
+      { x: 1020, y: 445, col: 0xffd166 },
+      { x: 520, y: 655, col: 0xa2d2ff },
+      { x: 1020, y: 655, col: 0xc77dff },
+      { x: 1300, y: 655, col: 0xff9f43 },
+    ];
+    for (const fb of flowerBeds) {
+      g.fillStyle(0x4a3222, 1);
+      g.fillRoundedRect(fb.x - 24, fb.y - 10, 48, 20, 4);
+      g.fillStyle(0x3f6e45, 1);
+      g.fillRect(fb.x - 21, fb.y - 7, 42, 14);
+      g.fillStyle(fb.col, 1);
+      for (let fx = fb.x - 16; fx <= fb.x + 16; fx += 8) {
+        g.fillCircle(fx, fb.y - 2, 3);
+        g.fillCircle(fx + 3, fb.y + 3, 2.5);
+      }
+    }
+
+    // 4. ม้านั่งไม้ชมวิว (Benches)
+    const benches = [
+      { x: 700, y: 455 },
+      { x: 870, y: 455 },
+      { x: 1180, y: 335 },
+      { x: 1340, y: 335 },
+    ];
+    for (const b of benches) {
+      g.fillStyle(0x3b291e, 0.55);
+      g.fillRoundedRect(b.x - 18, b.y + 4, 36, 7, 3);
+      g.fillStyle(0x5c3c28, 1);
+      g.fillRect(b.x - 16, b.y - 6, 32, 12);
+      g.fillStyle(0xb88456, 1);
+      g.fillRect(b.x - 15, b.y - 5, 30, 4);
+      g.fillRect(b.x - 15, b.y + 1, 30, 4);
+    }
+  }
+
+  spawnAmbientFireflies() {
+    for (let i = 0; i < 24; i++) {
+      const fx = Phaser.Math.Between(120, 2080);
+      const fy = Phaser.Math.Between(120, 1480);
+      const colors = [0xfff3b0, 0xbae6fd, 0xfbcfe8, 0xd8b4fe];
+      const dot = this.add
+        .circle(fx, fy, Phaser.Math.Between(2, 3), colors[i % colors.length], 0.75)
+        .setDepth(15);
+
+      this.tweens.add({
+        targets: dot,
+        x: fx + Phaser.Math.Between(-35, 35),
+        y: fy + Phaser.Math.Between(-35, 35),
+        alpha: { from: 0.2, to: 0.85 },
+        duration: Phaser.Math.Between(2400, 4200),
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+  }
+
 
   drawHousePath(g, house) {
     const { x, y, pathDir } = house;
@@ -1821,60 +1948,98 @@ export class GameScene extends Phaser.Scene {
 
   drawWorld() {
     const dpr = Math.max(window.devicePixelRatio || 1, 2);
-    const g = this.add.graphics().setDepth(0);
+    const bgKey = 'rubisa_village_bg_v1';
 
-    g.fillStyle(0x88d482, 1);
-    g.fillRect(0, 0, 2200, 1600);
+    // 1. วาดฉากหลังและถนนทั้งหมดลง Texture เพียงครั้งเดียว
+    if (!this.textures.exists(bgKey)) {
+      const g = this.make.graphics({ x: 0, y: 0, add: false });
 
-    for (let y = 0; y < 1600; y += 32) {
-      for (let x = 0; x < 2200; x += 32) {
-        const hash = (x * 7 + y * 13) % 17;
-        if (hash < 3) {
-          g.fillStyle(0x7ac775, 0.75);
-          g.fillRect(x + 6, y + 6, 8, 6);
-        } else if (hash < 6) {
-          g.fillStyle(0xa4e699, 0.65);
-          g.fillRect(x + 18, y + 14, 6, 4);
+      g.fillStyle(0x88d482, 1);
+      g.fillRect(0, 0, 2200, 1600);
+
+      for (let y = 0; y < 1600; y += 32) {
+        for (let x = 0; x < 2200; x += 32) {
+          const hash = (x * 7 + y * 13) % 17;
+          if (hash < 3) {
+            g.fillStyle(0x7ac775, 0.75);
+            g.fillRect(x + 6, y + 6, 8, 6);
+          } else if (hash < 6) {
+            g.fillStyle(0xa4e699, 0.65);
+            g.fillRect(x + 18, y + 14, 6, 4);
+          }
         }
       }
+
+      this.drawPixel16Paths(g);
+      this.drawCuteFlowersAndGrass(g);
+      this.drawVillagePlazaAndDecor(g);
+
+      // บ่อน้ำ + ใบบัว
+      g.fillStyle(0x4a8ea3, 0.9);
+      g.fillRoundedRect(1106, 116, 308, 198, 46);
+      g.fillStyle(0x77c8d7);
+      g.fillRoundedRect(1110, 120, 300, 190, 45);
+      g.lineStyle(5, 0xc3f4f0);
+      g.strokeRoundedRect(1110, 120, 300, 190, 45);
+      g.fillStyle(0xe8ffff, 0.7);
+      g.fillRect(1145, 152, 28, 4);
+      g.fillRect(1285, 236, 36, 4);
+
+      const lilyPads = [
+        { x: 1165, y: 185, hasFlower: true },
+        { x: 1210, y: 245, hasFlower: false },
+        { x: 1340, y: 175, hasFlower: true },
+        { x: 1315, y: 265, hasFlower: false },
+      ];
+      for (const lp of lilyPads) {
+        g.fillStyle(0x4ea868, 1);
+        g.fillCircle(lp.x, lp.y, 12);
+        g.fillStyle(0x74c686, 1);
+        g.fillCircle(lp.x - 2, lp.y - 2, 9);
+        if (lp.hasFlower) {
+          g.fillStyle(0xffb3d9, 1);
+          g.fillCircle(lp.x, lp.y - 2, 5);
+          g.fillStyle(0xfff3b0, 1);
+          g.fillCircle(lp.x, lp.y - 2, 2);
+        }
+      }
+
+      for (const fence of this.getWoodenFences()) {
+        this.drawWoodenFence(g, fence.x, fence.y, fence.count);
+      }
+      for (const sign of this.getSignposts()) {
+        this.drawSignpost(g, sign.x, sign.y);
+      }
+      for (const lamp of this.getStreetLamps()) {
+        this.drawStreetLamp(g, lamp.x, lamp.y);
+      }
+      for (const house of this.getVillageHouses()) {
+        this.drawHouse(g, house.x, house.y, house);
+      }
+
+      const extraPots = [
+        [580, 472, 0xffb3de], [990, 472, 0xffe680], [1180, 472, 0xb8e0ff],
+        [580, 628, 0xe2c2ff], [1180, 628, 0xffb3de], [580, 1100, 0xffe680],
+        [990, 1100, 0xb8e0ff],
+      ];
+      for (const [px, py, col] of extraPots) {
+        this.drawFlowerPot(g, px, py, col);
+      }
+
+      // แปลงเป็น Texture ขนาด 2200x1600 แล้วทำลายตัว Graphics ทิ้ง
+      g.generateTexture(bgKey, 2200, 1600);
+      g.destroy();
     }
 
-    this.drawPixel16Paths(g);
-    this.drawCuteFlowersAndGrass(g);
+    // 2. วางภาพพื้นหลังที่แคชไว้ลงบนฉาก
+    this.add.image(0, 0, bgKey).setOrigin(0, 0).setDepth(0);
 
-    g.fillStyle(0x4a8ea3, 0.9);
-    g.fillRoundedRect(1106, 116, 308, 198, 46);
-    g.fillStyle(0x77c8d7);
-    g.fillRoundedRect(1110, 120, 300, 190, 45);
-    g.lineStyle(5, 0xc3f4f0);
-    g.strokeRoundedRect(1110, 120, 300, 190, 45);
-    g.fillStyle(0xe8ffff, 0.7);
-    g.fillRect(1145, 152, 28, 4);
-    g.fillRect(1285, 236, 36, 4);
-
+    // 3. สิ่งที่ขยับได้หรือเป็น Sprite แยก ต้องวางไว้นอก if เพื่อสร้างใหม่ทุกครั้งที่เข้าฉาก
+    this.spawnAmbientFireflies();
     this.placeFullTrees();
 
-    for (const fence of this.getWoodenFences()) {
-      this.drawWoodenFence(g, fence.x, fence.y, fence.count);
-    }
-    for (const sign of this.getSignposts()) {
-      this.drawSignpost(g, sign.x, sign.y);
-    }
-    for (const lamp of this.getStreetLamps()) {
-      this.drawStreetLamp(g, lamp.x, lamp.y);
-    }
-    for (const house of this.getVillageHouses()) {
-      this.drawHouse(g, house.x, house.y, house);
-    }
+    // ... โค้ดส่วนที่เหลือ (aura, elder, flamie, lunaris, items, roman, zanite, obstacles) คงไว้เหมือนเดิม ...
 
-    const extraPots = [
-      [580, 472, 0xffb3de], [990, 472, 0xffe680], [1180, 472, 0xb8e0ff],
-      [580, 628, 0xe2c2ff], [1180, 628, 0xffb3de], [580, 1100, 0xffe680],
-      [990, 1100, 0xb8e0ff],
-    ];
-    for (const [px, py, col] of extraPots) {
-      this.drawFlowerPot(g, px, py, col);
-    }
 
     const aura = this.add.circle(790, 502, 24, 0xc29eff, 0.22).setDepth(7);
     const ring = this.add
@@ -1933,16 +2098,15 @@ export class GameScene extends Phaser.Scene {
       .setDepth(9);
     elderLabel.setResolution?.(dpr);
 
-    // ฝาแฝดโทนร้อน-โทนเย็น: เฟลมมี่ และ ลูนาริส
     const flamieInfo = this.createTwinTexture('warm');
     const lunarisInfo = this.createTwinTexture('cool');
-    
+
     this.flamie = this.add
       .image(1340, 515, flamieInfo.key)
       .setOrigin(0.5, 0.65)
       .setDepth(8);
     if (flamieInfo.isExternal) this.flamie.setScale(0.45);
-    
+
     this.lunaris = this.add
       .image(1395, 515, lunarisInfo.key)
       .setOrigin(0.5, 0.65)
@@ -1982,34 +2146,32 @@ export class GameScene extends Phaser.Scene {
       .setDepth(9);
     lunarisLabel.setResolution?.(dpr);
 
-    // ไอเท็มสีโทนร้อน-โทนเย็นตามจุดต่างๆ ในหมู่บ้านรูบิซ่า (สำหรับเควสต์ย่อยที่ 1)
-   // ไอเท็มสีโทนร้อน-โทนเย็นตามจุดต่างๆ ในหมู่บ้านรูบิซ่า (สำหรับเควสต์ย่อยที่ 1)
-  this.colorItemNodes = [];
-  const canShowSubQuest1Items = Boolean(this.quests.lumierePassedToTwins);
-  for (const item of SUBQUEST1_COLOR_ITEMS) {
-    const alreadyCollected = this.quests.collectedColorItems.includes(item.id);
-    const shouldShow = canShowSubQuest1Items && !alreadyCollected;
-    const glow = this.add
-      .circle(item.x, item.y, 14, item.glowColor, 0.35)
-      .setDepth(7)
-      .setVisible(shouldShow);
-    const gem = this.add
-      .star(item.x, item.y, 5, 5, 10, item.fillColor, 1)
-      .setStrokeStyle(1.5, 0xffffff)
-      .setDepth(8)
-      .setVisible(shouldShow);
-    const tag = this.add
-      .text(item.x, item.y - 18, item.name, {
-        fontFamily: 'Prompt',
-        fontSize: '10px',
-        color: '#ffffff',
-        stroke: item.tone === 'warm' ? '#7a2e18' : '#1e3f73',
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5)
-      .setDepth(9)
-      .setVisible(shouldShow);
-    tag.setResolution?.(dpr);
+    this.colorItemNodes = [];
+    const canShowSubQuest1Items = Boolean(this.quests.lumierePassedToTwins);
+    for (const item of SUBQUEST1_COLOR_ITEMS) {
+      const alreadyCollected = this.quests.collectedColorItems.includes(item.id);
+      const shouldShow = canShowSubQuest1Items && !alreadyCollected;
+      const glow = this.add
+        .circle(item.x, item.y, 14, item.glowColor, 0.35)
+        .setDepth(7)
+        .setVisible(shouldShow);
+      const gem = this.add
+        .star(item.x, item.y, 5, 5, 10, item.fillColor, 1)
+        .setStrokeStyle(1.5, 0xffffff)
+        .setDepth(8)
+        .setVisible(shouldShow);
+      const tag = this.add
+        .text(item.x, item.y - 18, item.name, {
+          fontFamily: 'Prompt',
+          fontSize: '10px',
+          color: '#ffffff',
+          stroke: item.tone === 'warm' ? '#7a2e18' : '#1e3f73',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(9)
+        .setVisible(shouldShow);
+      tag.setResolution?.(dpr);
 
       this.tweens.add({
         targets: [gem, glow],
@@ -2022,9 +2184,7 @@ export class GameScene extends Phaser.Scene {
 
       this.colorItemNodes.push({ ...item, glow, gem, tag });
     }
-// โรแมน (เควสต์ย่อยที่ 2: ซ่อนอยู่จนกว่าจะทำเควสต์ของฝาแฝดเสร็จ)
-// โรแมน: ปรากฏเฉพาะช่วงเควสต์ย่อยที่ 2 และหายไปเมื่อเข้าสู่ช่วงบอสซาไนทหรือปราบได้แล้ว
-    // โรแมน: ปรากฏเฉพาะช่วงเควสต์ย่อยที่ 2 และหายไปเมื่อเข้าสู่ช่วงบอสซาไนทหรือปราบได้แล้ว
+
     const canShowRoman =
       Boolean(this.quests.subQuest2Unlocked) &&
       !Boolean(this.quests.subQuest3Completed) &&
@@ -2093,7 +2253,6 @@ export class GameScene extends Phaser.Scene {
       .setVisible(canShowRoman);
     this.romanLabel.setResolution?.(dpr);
 
-    // บอส "ซาไนท" บนแมพ: ปรากฏหน้าประตูฝั่งตะวันออกเมื่อพร้อมท้าสู้ และหายไปเมื่อปราบสำเร็จ
     this.zaniteWorldPos = {
       x: VILLAGE_EXIT_GATE_POS.x - 135,
       y: VILLAGE_EXIT_GATE_POS.y,
@@ -2156,53 +2315,51 @@ export class GameScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-  // 6 จุดความรู้สึกของสี (สำหรับเควสต์ย่อยที่ 2)
-  this.feelingSpotNodes = [];
-  const showSpots =
-    Boolean(this.quests.subQuest2Unlocked) &&
-    Boolean(this.quests.subQuest2Accepted) &&
-    !Boolean(this.quests.subQuest2Completed);
-  const exploredSet = new Set(this.quests.exploredColorSpots || []);
+    this.feelingSpotNodes = [];
+    const showSpots =
+      Boolean(this.quests.subQuest2Unlocked) &&
+      Boolean(this.quests.subQuest2Accepted) &&
+      !Boolean(this.quests.subQuest2Completed);
+    const exploredSet = new Set(this.quests.exploredColorSpots || []);
 
-  for (const spot of SUBQUEST2_FEELING_SPOTS) {
-    const isExplored = exploredSet.has(spot.id);
-    const visible = showSpots && !isExplored;
+    for (const spot of SUBQUEST2_FEELING_SPOTS) {
+      const isExplored = exploredSet.has(spot.id);
+      const visible = showSpots && !isExplored;
 
-    const glow = this.add
-      .circle(spot.x, spot.y, 18, spot.glowColor, 0.32)
-      .setDepth(7)
-      .setVisible(visible);
-    const marker = this.add
-      .circle(spot.x, spot.y, 11, spot.fillColor, 1)
-      .setStrokeStyle(2, 0xffffff)
-      .setDepth(8)
-      .setVisible(visible);
-    const label = this.add
-      .text(spot.x, spot.y - 22, spot.name, {
-        fontFamily: 'Prompt',
-        fontSize: '10px',
-        color: '#ffffff',
-        stroke: '#2b1e3d',
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5)
-      .setDepth(9)
-      .setVisible(visible);
-    label.setResolution?.(dpr);
+      const glow = this.add
+        .circle(spot.x, spot.y, 18, spot.glowColor, 0.32)
+        .setDepth(7)
+        .setVisible(visible);
+      const marker = this.add
+        .circle(spot.x, spot.y, 11, spot.fillColor, 1)
+        .setStrokeStyle(2, 0xffffff)
+        .setDepth(8)
+        .setVisible(visible);
+      const label = this.add
+        .text(spot.x, spot.y - 22, spot.name, {
+          fontFamily: 'Prompt',
+          fontSize: '10px',
+          color: '#ffffff',
+          stroke: '#2b1e3d',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(9)
+        .setVisible(visible);
+      label.setResolution?.(dpr);
 
-    this.tweens.add({
-      targets: [marker, glow],
-      y: spot.y - 4,
-      duration: 1500,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
+      this.tweens.add({
+        targets: [marker, glow],
+        y: spot.y - 4,
+        duration: 1500,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
 
-    this.feelingSpotNodes.push({ ...spot, glow, marker, label });
-  }
+      this.feelingSpotNodes.push({ ...spot, glow, marker, label });
+    }
 
-    // 4 แท่นคริสตัลสมดุลสี (สำหรับเควสต์ย่อยที่ 3)
     this.harmonyShrineNodes = [];
     const canShowShrines =
       Boolean(this.quests.subQuest3Unlocked) &&
@@ -2258,7 +2415,6 @@ export class GameScene extends Phaser.Scene {
       });
     }
 
-    // ประตูทางออกสู่หมู่บ้านถัดไป (ทางทิศตะวันออกสุดของถนนหลัก)
     const gateUnlocked =
       Boolean(this.quests.subQuest3Completed) &&
       Boolean(this.quests.zaniteDefeated);
@@ -2298,7 +2454,6 @@ export class GameScene extends Phaser.Scene {
       .setDepth(9);
     this.exitGateLabel.setResolution?.(dpr);
 
-    // สไลม์ในฉาก (หากถูกกำจัดแล้วต้องหายไปจากแมพถาวร)
     const slimeDefeated = (this.quests.slimesDefeated || 0) >= 1;
     this.slime = this.add
       .ellipse(1120, 550, 32, 25, 0x86d68c)
@@ -2347,43 +2502,45 @@ export class GameScene extends Phaser.Scene {
       this.obstacles.add(r);
     }
   }
-setMovementLocked(locked) {
-  this._movementLocked = Boolean(locked);
-  if (!this._movementLocked) return;
 
-  if (this.player?.sprite?.body) {
-    this.player.sprite.body.setVelocity?.(0, 0);
-    this.player.sprite.body.velocity?.set?.(0, 0);
+  setMovementLocked(locked) {
+    this._movementLocked = Boolean(locked);
+    if (!this._movementLocked) return;
+
+    if (this.player?.sprite?.body) {
+      this.player.sprite.body.setVelocity?.(0, 0);
+      this.player.sprite.body.velocity?.set?.(0, 0);
+    }
+
+    if (this.keys) {
+      ['up', 'down', 'left', 'right', 'w', 'a', 's', 'd', 'e', 'space'].forEach(
+        (k) => {
+          if (this.keys[k]) {
+            this.keys[k].isDown = false;
+            this.keys[k]._justDown = false;
+          }
+        }
+      );
+    }
+
+    this._releaseAllTouchPointers?.();
+    this.interactHintTxt?.setVisible(false);
+    this.syncTouchControlsVisibility?.();
   }
 
-  if (this.keys) {
-    ['up', 'down', 'left', 'right', 'w', 'a', 's', 'd', 'e', 'space'].forEach(
-      (k) => {
-        if (this.keys[k]) {
-          this.keys[k].isDown = false;
-          this.keys[k]._justDown = false;
-        }
-      }
+  isBattleRunning() {
+    const b = this.battle;
+    if (!b) return false;
+    return Boolean(
+      b.active ||
+        b.isActive ||
+        b.inBattle ||
+        b.running ||
+        b.modalOpen ||
+        b.container?.visible
     );
   }
 
-  this._releaseAllTouchPointers?.();
-  this.interactHintTxt?.setVisible(false);
-  this.syncTouchControlsVisibility?.();
-}
-
-isBattleRunning() {
-  const b = this.battle;
-  if (!b) return false;
-  return Boolean(
-    b.active ||
-      b.isActive ||
-      b.inBattle ||
-      b.running ||
-      b.modalOpen ||
-      b.container?.visible
-  );
-}
   hideDefeatedSlime() {
     if (!this.slime) return;
     this.slime.setVisible(false);
@@ -2515,6 +2672,7 @@ isBattleRunning() {
     this.drawFlowerPot(g, x - 58, y + 26, 0xffb3de);
     this.drawFlowerPot(g, x + 58, y + 26, 0xffe680);
   }
+
   syncSubQuest1ItemsVisibility() {
     if (!Array.isArray(this.colorItemNodes)) return;
     const canShow = Boolean(this.quests.lumierePassedToTwins);
@@ -2526,6 +2684,7 @@ isBattleRunning() {
       node.tag?.setVisible(visible);
     }
   }
+
   getSubQuest1Progress() {
     const collected = new Set(this.quests.collectedColorItems || []);
     const warmCount = SUBQUEST1_COLOR_ITEMS.filter(
@@ -2572,6 +2731,7 @@ isBattleRunning() {
       }
     );
   }
+
   update(time, delta) {
     try {
       this.syncTouchControlsVisibility?.();
@@ -3091,7 +3251,8 @@ isBattleRunning() {
           () => {
             this.ui?.toast?.('โรแมนปรากฏตัวที่พื้นที่ว่างทางใต้ของหมู่บ้านรูบิซ่าแล้ว');
           },
-          ROMAN_PORTRAIT_URL ? [ROMAN_PORTRAIT_URL, ROMAN_PORTRAIT_URL] : null
+          [ROMAN_PORTRAITS.intro1, ROMAN_PORTRAITS.intro2],
+          ROMAN_AUDIOS.intro
         );
       });
     }
@@ -3192,14 +3353,13 @@ isBattleRunning() {
           this.saveGame();
           this.ui.toast('รับเควสต์ย่อยที่ 2: สำรวจความรู้สึกของสีทั้ง 6 จุด (0/6)');
         },
-        ROMAN_PORTRAIT_URL
-          ? [
-              ROMAN_PORTRAIT_URL,
-              ROMAN_PORTRAIT_URL,
-              ROMAN_PORTRAIT_URL,
-              ROMAN_PORTRAIT_URL,
-            ]
-          : null
+        [
+          ROMAN_PORTRAITS.accept1,
+          ROMAN_PORTRAITS.accept2,
+          ROMAN_PORTRAITS.accept3,
+          ROMAN_PORTRAITS.accept4,
+        ],
+        ROMAN_AUDIOS.accept
       );
       return;
     }
@@ -3402,7 +3562,14 @@ isBattleRunning() {
         ],
         () => {
           this.zaniteBoss.startEncounter();
-        }
+        },
+        [
+          ZANITE_PORTRAITS.reveal1,
+          ZANITE_PORTRAITS.reveal2,
+          ZANITE_PORTRAITS.reveal3,
+          ZANITE_PORTRAITS.reveal4,
+        ],
+        ZANITE_AUDIOS.reveal
       );
       return;
     }
@@ -3415,7 +3582,9 @@ isBattleRunning() {
       ],
       () => {
         this.ui?.toast?.('✦ จบบทที่ 1: หมู่บ้านรูบิซ่า อย่างสมบูรณ์! ✦');
-      }
+      },
+      [ZANITE_PORTRAITS.gateClear1, ZANITE_PORTRAITS.gateClear2],
+      ZANITE_AUDIOS.gateClear
     );
   }
 
